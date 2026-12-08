@@ -4,6 +4,14 @@ All notable changes to Missivus for Odoo. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [0.2.1] — 2026-12-08
+
+### Changed
+
+- The repository moved to the Missivus GitHub organisation (github.com/Missivus/missivus-odoo); links updated. The old address redirects.
+- ci: the CI workflow uses only GitHub-owned actions; no change to the addon.
+- Manifest version 19.0.0.2.1.
+
 ## [0.2.0] — 2026-08-26
 
 Inbound mail. The addon is now the complete mail story for Odoo 19 Community on Microsoft 365:
@@ -56,5 +64,6 @@ First release. The fifth Missivus platform, after
 - `from_filter` pinned to the sender mailbox on save so Odoo's standard routing picks the server.
 - Docker Compose dev environment, ruff + Odoo test suite in GitHub Actions.
 
-[0.1.0]: https://github.com/Missivus/missivus-odoo/releases/tag/v0.1.0
+[0.2.1]: https://github.com/Missivus/missivus-odoo/releases/tag/v0.2.1
 [0.2.0]: https://github.com/Missivus/missivus-odoo/releases/tag/v0.2.0
+[0.1.0]: https://github.com/Missivus/missivus-odoo/releases/tag/v0.1.0

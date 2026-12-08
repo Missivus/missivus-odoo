@@ -6,7 +6,7 @@
         "Send and receive mail through Microsoft Graph with application permissions "
         "and shared mailboxes. No SMTP, no IMAP, no user login."
     ),
-    "version": "19.0.0.2.0",
+    "version": "19.0.0.2.1",
     "category": "Technical",
     "author": "Solvetus",
     "website": "https://missivus.com",
