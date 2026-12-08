@@ -23,3 +23,6 @@ filestore/
 sessions/
 *.log
 .DS_Store
+
+# Build output
+/dist/

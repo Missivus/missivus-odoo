@@ -10,6 +10,8 @@ All notable changes to Missivus for Odoo. The format follows
 
 - The repository moved to the Missivus GitHub organisation (github.com/Missivus/missivus-odoo); links updated. The old address redirects.
 - ci: the CI workflow uses only GitHub-owned actions; no change to the addon.
+- The GitHub Release now carries `missivus_mail_graph-0.2.1.zip`, the addon ready to unzip into your
+  addons folder, and its SHA-256. GitHub builds it from the tag.
 - Manifest version 19.0.0.2.1.
 
 ## [0.2.0] — 2026-08-26
