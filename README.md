@@ -23,9 +23,9 @@ an Exchange application access policy locks it to **one shared mailbox** (no lic
 Odoo authenticates as the app with a client secret. Nothing to click, nothing that expires with a
 person. This is the fifth member of the Missivus family — after
 [Matomo](https://github.com/Solvetus/missivus-matomo),
-[WordPress](https://github.com/Solvetus/missivus-wordpress),
-[Nextcloud](https://github.com/Solvetus/missivus-nextcloud) and
-[Ghost](https://github.com/Solvetus/missivus-ghost) — and the first written in Python.
+[WordPress](https://github.com/Missivus/missivus-wordpress),
+[Nextcloud](https://github.com/Missivus/missivus-nextcloud) and
+[Ghost](https://github.com/Missivus/missivus-ghost) — and the first written in Python.
 
 | | Delegated OAuth (`microsoft_outlook`) | Missivus |
 | --- | --- | --- |

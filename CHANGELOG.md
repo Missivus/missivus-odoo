@@ -39,9 +39,9 @@ send and receive through Microsoft Graph with application permissions and shared
 
 First release. The fifth Missivus platform, after
 [Matomo](https://github.com/Solvetus/missivus-matomo),
-[WordPress](https://github.com/Solvetus/missivus-wordpress),
-[Nextcloud](https://github.com/Solvetus/missivus-nextcloud) and
-[Ghost](https://github.com/Solvetus/missivus-ghost) — and the first Python member of the family.
+[WordPress](https://github.com/Missivus/missivus-wordpress),
+[Nextcloud](https://github.com/Missivus/missivus-nextcloud) and
+[Ghost](https://github.com/Missivus/missivus-ghost) — and the first Python member of the family.
 
 ### Added
 
@@ -56,5 +56,5 @@ First release. The fifth Missivus platform, after
 - `from_filter` pinned to the sender mailbox on save so Odoo's standard routing picks the server.
 - Docker Compose dev environment, ruff + Odoo test suite in GitHub Actions.
 
-[0.1.0]: https://github.com/Solvetus/missivus-odoo/releases/tag/v0.1.0
-[0.2.0]: https://github.com/Solvetus/missivus-odoo/releases/tag/v0.2.0
+[0.1.0]: https://github.com/Missivus/missivus-odoo/releases/tag/v0.1.0
+[0.2.0]: https://github.com/Missivus/missivus-odoo/releases/tag/v0.2.0
