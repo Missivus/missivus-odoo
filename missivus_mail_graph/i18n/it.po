@@ -1,0 +1,482 @@
+# Translation of Odoo Server.
+# This file contains the translation of the following modules:
+# 	* missivus_mail_graph
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: Odoo Server 20.0-20261203\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-09 16:31+0000\n"
+"PO-Revision-Date: 2026-12-09 16:31+0000\n"
+"Last-Translator: \n"
+"Language-Team: \n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: \n"
+"Language: it\n"
+"Plural-Forms: \n"
+
+#. module: missivus_mail_graph
+#. odoo-python
+#: code:addons/missivus_mail_graph/models/missivus_graph_mixin.py:0
+msgid ""
+"%(detail)s\n"
+"\n"
+"(reference: %(reference)s)"
+msgstr ""
+"%(detail)s\n"
+"\n"
+"(riferimento: %(reference)s)"
+
+#. module: missivus_mail_graph
+#. odoo-python
+#: code:addons/missivus_mail_graph/models/missivus_graph_mixin.py:0
+msgid "'%s' is not a valid email address for the shared mailbox."
+msgstr "«%s» non è un indirizzo e-mail valido per la casella condivisa."
+
+#. module: missivus_mail_graph
+#. odoo-python
+#: code:addons/missivus_mail_graph/models/fetchmail_server.py:0
+msgid "'Move to folder' needs a target folder name."
+msgstr ""
+"«Sposta in una cartella» richiede il nome di una cartella di destinazione."
+
+#. module: missivus_mail_graph
+#: model:ir.model.fields,help:missivus_mail_graph.field_ir_mail_server__missivus_sender
+msgid ""
+"Address of the shared mailbox the app is allowed to send as, e.g. "
+"noreply@example.com. Saved as the FROM Filtering value so Odoo routes "
+"matching mail through this server."
+msgstr ""
+"Indirizzo della casella condivisa da cui l’app può inviare, ad es. "
+"noreply@example.com. Salvato come valore del Filtro mittente, così Odoo "
+"instrada la posta corrispondente attraverso questo server."
+
+#. module: missivus_mail_graph
+#: model:ir.model.fields,help:missivus_mail_graph.field_fetchmail_server__missivus_sender
+msgid ""
+"Address of the shared mailbox whose Inbox is fetched, e.g. "
+"inbox@example.com. The app needs Mail.ReadWrite on it."
+msgstr ""
+"Indirizzo della casella condivisa di cui si preleva la Posta in arrivo, ad "
+"es. inbox@example.com. L’app ha bisogno di Mail.ReadWrite su questa casella."
+
+#. module: missivus_mail_graph
+#: model:ir.model.fields,field_description:missivus_mail_graph.field_fetchmail_server__missivus_post_process
+msgid "After processing"
+msgstr "Dopo l’elaborazione"
+
+#. module: missivus_mail_graph
+#: model:ir.model.fields,field_description:missivus_mail_graph.field_fetchmail_server__missivus_client_id
+#: model:ir.model.fields,field_description:missivus_mail_graph.field_ir_mail_server__missivus_client_id
+#: model:ir.model.fields,field_description:missivus_mail_graph.field_missivus_graph_mixin__missivus_client_id
+msgid "Application (client) ID"
+msgstr "ID applicazione (client)"
+
+#. module: missivus_mail_graph
+#: model:ir.model.fields,help:missivus_mail_graph.field_fetchmail_server__missivus_post_process
+msgid ""
+"Applied only after Odoo imported the message. Messages that cannot be "
+"imported are moved to the 'Missivus Quarantine' folder whatever this says."
+msgstr ""
+"Applicato solo dopo che Odoo ha importato il messaggio. I messaggi che non "
+"possono essere importati vengono spostati nella cartella «Missivus "
+"Quarantine», qualunque sia questa impostazione."
+
+#. module: missivus_mail_graph
+#: model:ir.model.fields,field_description:missivus_mail_graph.field_ir_mail_server__smtp_authentication
+msgid "Authenticate with"
+msgstr "Autentica con"
+
+#. module: missivus_mail_graph
+#: model:ir.model.fields,field_description:missivus_mail_graph.field_fetchmail_server__missivus_client_secret_input
+#: model:ir.model.fields,field_description:missivus_mail_graph.field_ir_mail_server__missivus_client_secret_input
+#: model:ir.model.fields,field_description:missivus_mail_graph.field_missivus_graph_mixin__missivus_client_secret_input
+msgid "Client secret"
+msgstr "Segreto client"
+
+#. module: missivus_mail_graph
+#: model:ir.model.fields,field_description:missivus_mail_graph.field_fetchmail_server__missivus_client_secret
+#: model:ir.model.fields,field_description:missivus_mail_graph.field_ir_mail_server__missivus_client_secret
+#: model:ir.model.fields,field_description:missivus_mail_graph.field_missivus_graph_mixin__missivus_client_secret
+msgid "Client secret (stored)"
+msgstr "Segreto client (salvato)"
+
+#. module: missivus_mail_graph
+#: model:ir.model.fields,field_description:missivus_mail_graph.field_fetchmail_server__missivus_tenant_id
+#: model:ir.model.fields,field_description:missivus_mail_graph.field_ir_mail_server__missivus_tenant_id
+#: model:ir.model.fields,field_description:missivus_mail_graph.field_missivus_graph_mixin__missivus_tenant_id
+msgid "Directory (tenant) ID"
+msgstr "ID della directory (tenant)"
+
+#. module: missivus_mail_graph
+#: model:ir.model.fields,field_description:missivus_mail_graph.field_fetchmail_server__display_name
+#: model:ir.model.fields,field_description:missivus_mail_graph.field_ir_mail_server__display_name
+#: model:ir.model.fields,field_description:missivus_mail_graph.field_mail_mail__display_name
+#: model:ir.model.fields,field_description:missivus_mail_graph.field_missivus_graph_mixin__display_name
+msgid "Display Name"
+msgstr "Nome visualizzato"
+
+#. module: missivus_mail_graph
+#: model:ir.model.fields,help:missivus_mail_graph.field_fetchmail_server__missivus_move_folder
+msgid ""
+"Display name of a folder at the top of the mailbox; created if it does not "
+"exist. Not the Inbox, Sent Items, Drafts or Outbox."
+msgstr ""
+"Nome visualizzato di una cartella al primo livello della casella; viene "
+"creata se non esiste. Non la Posta in arrivo, la Posta inviata, le Bozze o "
+"la Posta in uscita."
+
+#. module: missivus_mail_graph
+#. odoo-python
+#: code:addons/missivus_mail_graph/models/ir_mail_server.py:0
+msgid ""
+"Email maximum size set to %(size)s MB: Microsoft Graph accepts sendMail "
+"requests up to 4 MB, so larger attachments are sent as links."
+msgstr ""
+"Dimensione massima delle e-mail impostata a %(size)s MB: Microsoft Graph "
+"accetta richieste sendMail fino a 4 MB, quindi gli allegati più grandi "
+"vengono inviati come link."
+
+#. module: missivus_mail_graph
+#. odoo-python
+#: code:addons/missivus_mail_graph/models/fetchmail_server.py:0
+msgid ""
+"Fetch unread mail from a shared mailbox's Inbox through Microsoft Graph "
+"with application permissions. No IMAP host, no user login: the app "
+"registration authenticates with its client secret."
+msgstr ""
+"Preleva la posta non letta dalla Posta in arrivo di una casella condivisa "
+"tramite Microsoft Graph, con autorizzazioni dell’applicazione. Niente "
+"server IMAP e nessun accesso utente: la registrazione dell’app si autentica "
+"con il suo segreto client."
+
+#. module: missivus_mail_graph
+#. odoo-python
+#: code:addons/missivus_mail_graph/boundary.py:0
+msgid ""
+"Fetching email failed. An administrator can find the details in the Odoo "
+"server log (reference: %s)."
+msgstr ""
+"Il prelievo della posta non è riuscito. Un amministratore può trovare i "
+"dettagli nel log del server Odoo (riferimento: %s)."
+
+#. module: missivus_mail_graph
+#: model_terms:ir.ui.view,arch_db:missivus_mail_graph.fetchmail_server_view_form_missivus
+msgid "Fetching from the Inbox"
+msgstr "Prelievo dalla Posta in arrivo"
+
+#. module: missivus_mail_graph
+#: model:ir.model.fields,field_description:missivus_mail_graph.field_fetchmail_server__id
+#: model:ir.model.fields,field_description:missivus_mail_graph.field_ir_mail_server__id
+#: model:ir.model.fields,field_description:missivus_mail_graph.field_mail_mail__id
+#: model:ir.model.fields,field_description:missivus_mail_graph.field_missivus_graph_mixin__id
+msgid "ID"
+msgstr "ID"
+
+#. module: missivus_mail_graph
+#: model:ir.model,name:missivus_mail_graph.model_fetchmail_server
+msgid "Incoming Mail Server"
+msgstr "Server posta in arrivo"
+
+#. module: missivus_mail_graph
+#: model:ir.model.fields,help:missivus_mail_graph.field_fetchmail_server__missivus_max_message_mb
+msgid ""
+"Larger messages are not downloaded further and go to quarantine. Exchange "
+"Online accepts 36 MB by default."
+msgstr ""
+"I messaggi più grandi non vengono scaricati oltre e finiscono in "
+"quarantena. Per impostazione predefinita Exchange Online accetta 36 MB."
+
+#. module: missivus_mail_graph
+#: model:ir.model.fields,field_description:missivus_mail_graph.field_fetchmail_server__missivus_max_message_mb
+msgid "Largest message (MB)"
+msgstr "Dimensione massima del messaggio (MB)"
+
+#. module: missivus_mail_graph
+#: model:ir.model,name:missivus_mail_graph.model_ir_mail_server
+msgid "Mail Server"
+msgstr "Server di posta"
+
+#. module: missivus_mail_graph
+#: model:ir.model.fields,help:missivus_mail_graph.field_fetchmail_server__missivus_spoof_check
+msgid ""
+"Mail whose From is an internal Odoo user but which failed Microsoft's "
+"sender authentication (compauth=fail, or dmarc=fail without a composite "
+"pass) goes to quarantine instead of being posted as that user."
+msgstr ""
+"La posta il cui From è un utente interno di Odoo, ma che non ha superato "
+"l’autenticazione del mittente di Microsoft (compauth=fail, o dmarc=fail "
+"senza superare l’autenticazione composita), finisce in quarantena invece di "
+"essere pubblicata a nome di quell’utente."
+
+#. module: missivus_mail_graph
+#: model:ir.model.fields.selection,name:missivus_mail_graph.selection__fetchmail_server__missivus_post_process__mark_read
+msgid "Mark as read"
+msgstr "Segna come letto"
+
+#. module: missivus_mail_graph
+#: model:ir.model.fields,help:missivus_mail_graph.field_fetchmail_server__missivus_batch_cap
+msgid ""
+"Maximum unread messages handled in one cron run. The rest wait for the next "
+"run."
+msgstr ""
+"Numero massimo di messaggi non letti gestiti in un’esecuzione dell’azione "
+"pianificata. Gli altri attendono l’esecuzione successiva."
+
+#. module: missivus_mail_graph
+#: model:ir.model.fields,help:missivus_mail_graph.field_fetchmail_server__missivus_quarantine_count
+msgid ""
+"Messages moved to the 'Missivus Quarantine' folder. Each one has a line in "
+"the server log with its reference and reason."
+msgstr ""
+"Messaggi spostati nella cartella «Missivus Quarantine». Ognuno ha una riga "
+"nel log del server con il suo riferimento e il motivo."
+
+#. module: missivus_mail_graph
+#: model:ir.model.fields,field_description:missivus_mail_graph.field_fetchmail_server__missivus_batch_cap
+msgid "Messages per run"
+msgstr "Messaggi per esecuzione"
+
+#. module: missivus_mail_graph
+#. odoo-python
+#: code:addons/missivus_mail_graph/models/fetchmail_server.py:0
+msgid "Messages per run must be greater than zero."
+msgstr "«Messaggi per esecuzione» deve essere maggiore di zero."
+
+#. module: missivus_mail_graph
+#: model_terms:ir.ui.view,arch_db:missivus_mail_graph.fetchmail_server_view_form_missivus
+#: model_terms:ir.ui.view,arch_db:missivus_mail_graph.ir_mail_server_view_form_missivus
+msgid "Microsoft Graph"
+msgstr "Microsoft Graph"
+
+#. module: missivus_mail_graph
+#. odoo-python
+#: code:addons/missivus_mail_graph/models/missivus_graph_mixin.py:0
+msgid "Microsoft Graph test failed"
+msgstr "Prova di Microsoft Graph non riuscita"
+
+#. module: missivus_mail_graph
+#: model:ir.model.fields,field_description:missivus_mail_graph.field_mail_mail__missivus_retry_count
+msgid "Missivus retry count"
+msgstr "Numero di nuovi tentativi di Missivus"
+
+#. module: missivus_mail_graph
+#. odoo-python
+#: code:addons/missivus_mail_graph/models/ir_mail_server.py:0
+msgid "Missivus test email"
+msgstr "E-mail di prova di Missivus"
+
+#. module: missivus_mail_graph
+#: model:ir.model.fields.selection,name:missivus_mail_graph.selection__fetchmail_server__server_type__missivus_graph
+#: model:ir.model.fields.selection,name:missivus_mail_graph.selection__ir_mail_server__smtp_authentication__missivus_graph
+msgid "Missivus — Microsoft Graph"
+msgstr "Missivus — Microsoft Graph"
+
+#. module: missivus_mail_graph
+#: model:ir.model,name:missivus_mail_graph.model_missivus_graph_mixin
+msgid "Missivus — Microsoft Graph configuration"
+msgstr "Configurazione di Missivus — Microsoft Graph"
+
+#. module: missivus_mail_graph
+#: model:ir.module.module,shortdesc:base.module_missivus_mail_graph
+msgid "Missivus — Microsoft Graph mail"
+msgstr "Missivus — e-mail tramite Microsoft Graph"
+
+#. module: missivus_mail_graph
+#. odoo-python
+#: code:addons/missivus_mail_graph/models/missivus_graph_mixin.py:0
+msgid "Missivus — Microsoft Graph needs: %s"
+msgstr "Missivus — Microsoft Graph richiede: %s"
+
+#. module: missivus_mail_graph
+#: model:ir.model.fields,field_description:missivus_mail_graph.field_fetchmail_server__missivus_move_folder
+msgid "Move to"
+msgstr "Sposta in"
+
+#. module: missivus_mail_graph
+#: model:ir.model.fields.selection,name:missivus_mail_graph.selection__fetchmail_server__missivus_post_process__move
+msgid "Move to folder"
+msgstr "Sposta in una cartella"
+
+#. module: missivus_mail_graph
+#. odoo-python
+#: code:addons/missivus_mail_graph/models/missivus_graph_mixin.py:0
+msgid "Only a Settings administrator can run the Microsoft Graph tests."
+msgstr ""
+"Solo un amministratore delle Impostazioni può eseguire le prove di "
+"Microsoft Graph."
+
+#. module: missivus_mail_graph
+#: model:ir.model,name:missivus_mail_graph.model_mail_mail
+msgid "Outgoing Mail"
+msgstr "E-mail in uscita"
+
+#. module: missivus_mail_graph
+#: model:ir.model.fields,field_description:missivus_mail_graph.field_fetchmail_server__missivus_spoof_check
+msgid "Quarantine spoofed colleagues"
+msgstr "Metti in quarantena i falsi colleghi"
+
+#. module: missivus_mail_graph
+#: model:ir.model.fields,field_description:missivus_mail_graph.field_fetchmail_server__missivus_quarantine_count
+msgid "Quarantined"
+msgstr "In quarantena"
+
+#. module: missivus_mail_graph
+#: model_terms:ir.ui.view,arch_db:missivus_mail_graph.fetchmail_server_view_form_missivus
+#: model_terms:ir.ui.view,arch_db:missivus_mail_graph.ir_mail_server_view_form_missivus
+msgid "Saved: type a new secret to replace it"
+msgstr "Salvato: inserisci un nuovo segreto per sostituirlo"
+
+#. module: missivus_mail_graph
+#: model:ir.model.fields,field_description:missivus_mail_graph.field_fetchmail_server__missivus_client_secret_set
+#: model:ir.model.fields,field_description:missivus_mail_graph.field_ir_mail_server__missivus_client_secret_set
+#: model:ir.model.fields,field_description:missivus_mail_graph.field_missivus_graph_mixin__missivus_client_secret_set
+msgid "Secret saved"
+msgstr "Segreto salvato"
+
+#. module: missivus_mail_graph
+#: model:ir.module.module,summary:base.module_missivus_mail_graph
+msgid ""
+"Send and receive mail through Microsoft Graph with application permissions "
+"and shared mailboxes. No SMTP, no IMAP, no user login."
+msgstr ""
+"Invia e ricevi posta tramite Microsoft Graph, con autorizzazioni "
+"dell’applicazione e caselle condivise. Niente SMTP, niente IMAP e nessun "
+"accesso utente."
+
+#. module: missivus_mail_graph
+#: model_terms:ir.ui.view,arch_db:missivus_mail_graph.ir_mail_server_view_form_missivus
+msgid "Send test email"
+msgstr "Invia e-mail di prova"
+
+#. module: missivus_mail_graph
+#. odoo-python
+#: code:addons/missivus_mail_graph/models/ir_mail_server.py:0
+msgid ""
+"Send through Microsoft Graph with application permissions and a shared "
+"mailbox. No SMTP host, no user login: the app registration authenticates "
+"with its client secret and sends as the shared mailbox."
+msgstr ""
+"Invia tramite Microsoft Graph, con autorizzazioni dell’applicazione e una "
+"casella condivisa. Niente server SMTP e nessun accesso utente: la "
+"registrazione dell’app si autentica con il suo segreto client e invia come "
+"la casella condivisa."
+
+#. module: missivus_mail_graph
+#: model:ir.model.fields,field_description:missivus_mail_graph.field_fetchmail_server__server_type
+msgid "Server Type"
+msgstr "Tipo server"
+
+#. module: missivus_mail_graph
+#: model:ir.model.fields,field_description:missivus_mail_graph.field_fetchmail_server__missivus_sender
+#: model:ir.model.fields,field_description:missivus_mail_graph.field_ir_mail_server__missivus_sender
+#: model:ir.model.fields,field_description:missivus_mail_graph.field_missivus_graph_mixin__missivus_sender
+msgid "Shared mailbox"
+msgstr "Casella condivisa"
+
+#. module: missivus_mail_graph
+#. odoo-python
+#: code:addons/missivus_mail_graph/models/ir_mail_server.py:0
+msgid "Test email sent to %s. Check that it arrived."
+msgstr "E-mail di prova inviata a %s. Controlla che sia arrivata."
+
+#. module: missivus_mail_graph
+#. odoo-python
+#: code:addons/missivus_mail_graph/models/missivus_graph_mixin.py:0
+msgid "The application (client) ID is not a GUID."
+msgstr "L’ID applicazione (client) non è un GUID."
+
+#. module: missivus_mail_graph
+#. odoo-python
+#: code:addons/missivus_mail_graph/models/missivus_graph_mixin.py:0
+msgid "The directory (tenant) ID is not a GUID or domain."
+msgstr "L’ID della directory (tenant) non è né un GUID né un dominio."
+
+#. module: missivus_mail_graph
+#. odoo-python
+#: code:addons/missivus_mail_graph/boundary.py:0
+msgid ""
+"The email could not be sent. An administrator can find the details in the "
+"Odoo server log (reference: %s)."
+msgstr ""
+"Non è stato possibile inviare l’e-mail. Un amministratore può trovare i "
+"dettagli nel log del server Odoo (riferimento: %s)."
+
+#. module: missivus_mail_graph
+#. odoo-python
+#: code:addons/missivus_mail_graph/models/fetchmail_server.py:0
+msgid "The largest message must be between 1 and 150 MB."
+msgstr ""
+"La dimensione massima del messaggio deve essere compresa tra 1 e 150 MB."
+
+#. module: missivus_mail_graph
+#. odoo-python
+#: code:addons/missivus_mail_graph/models/ir_mail_server.py:0
+msgid "The server \"%s\" cannot be used because it is archived."
+msgstr "Il server \"%s\" non può essere usato perché è archiviato."
+
+#. module: missivus_mail_graph
+#. odoo-python
+#: code:addons/missivus_mail_graph/models/ir_mail_server.py:0
+msgid ""
+"This test email was sent by Odoo through Microsoft Graph, from the shared "
+"mailbox %(sender)s."
+msgstr ""
+"Questa e-mail di prova è stata inviata da Odoo tramite Microsoft Graph, "
+"dalla casella condivisa %(sender)s."
+
+#. module: missivus_mail_graph
+#. odoo-python
+#: code:addons/missivus_mail_graph/models/fetchmail_server.py:0
+msgid ""
+"Token acquired and the shared mailbox's Inbox opened. The server is "
+"confirmed."
+msgstr ""
+"Token ottenuto e Posta in arrivo della casella condivisa aperta. Il server "
+"è confermato."
+
+#. module: missivus_mail_graph
+#. odoo-python
+#: code:addons/missivus_mail_graph/models/missivus_graph_mixin.py:0
+msgid ""
+"Token acquired from Microsoft Entra. Whether the shared mailbox and its "
+"permissions are right is only proven by a real send: use Send test email."
+msgstr ""
+"Token ottenuto da Microsoft Entra. Solo un invio reale dimostra che la "
+"casella condivisa e le sue autorizzazioni sono corrette: usa «Invia e-mail "
+"di prova»."
+
+#. module: missivus_mail_graph
+#: model:ir.model.fields,help:missivus_mail_graph.field_mail_mail__missivus_retry_count
+msgid "Transient Microsoft Graph failures re-queued so far for this mail."
+msgstr ""
+"Errori temporanei di Microsoft Graph che finora hanno rimesso in coda "
+"questa e-mail."
+
+#. module: missivus_mail_graph
+#: model:ir.model.fields,help:missivus_mail_graph.field_fetchmail_server__missivus_client_secret_input
+#: model:ir.model.fields,help:missivus_mail_graph.field_ir_mail_server__missivus_client_secret_input
+#: model:ir.model.fields,help:missivus_mail_graph.field_missivus_graph_mixin__missivus_client_secret_input
+msgid ""
+"Write-only: a saved secret is never shown again. Leave empty to keep it; "
+"type a new value to replace it."
+msgstr ""
+"Sola scrittura: un segreto salvato non viene mai più mostrato. Lascia vuoto "
+"per mantenerlo; inserisci un nuovo valore per sostituirlo."
+
+#. module: missivus_mail_graph
+#. odoo-python
+#: code:addons/missivus_mail_graph/models/ir_mail_server.py:0
+msgid "Your user has no email address to send the test to."
+msgstr "Il tuo utente non ha un indirizzo e-mail a cui inviare la prova."
+
+#. module: missivus_mail_graph
+#: model_terms:ir.ui.view,arch_db:missivus_mail_graph.fetchmail_server_view_form_missivus
+msgid "inbox@example.com"
+msgstr "inbox@example.com"
+
+#. module: missivus_mail_graph
+#: model_terms:ir.ui.view,arch_db:missivus_mail_graph.ir_mail_server_view_form_missivus
+msgid "noreply@example.com"
+msgstr "noreply@example.com"
