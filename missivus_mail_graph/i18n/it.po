@@ -6,8 +6,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Odoo Server 20.0-20261203\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-09 16:31+0000\n"
-"PO-Revision-Date: 2026-12-09 16:31+0000\n"
+"POT-Creation-Date: 2026-12-09 17:59+0000\n"
+"PO-Revision-Date: 2026-12-09 17:59+0000\n"
 "Last-Translator: \n"
 "Language-Team: \n"
 "MIME-Version: 1.0\n"
@@ -270,6 +270,11 @@ msgid "Missivus test email"
 msgstr "E-mail di prova di Missivus"
 
 #. module: missivus_mail_graph
+#: model:ir.module.module,shortdesc:base.module_missivus_mail_graph
+msgid "Missivus — Graph mail"
+msgstr "Missivus — e-mail tramite Graph"
+
+#. module: missivus_mail_graph
 #: model:ir.model.fields.selection,name:missivus_mail_graph.selection__fetchmail_server__server_type__missivus_graph
 #: model:ir.model.fields.selection,name:missivus_mail_graph.selection__ir_mail_server__smtp_authentication__missivus_graph
 msgid "Missivus — Microsoft Graph"
@@ -279,11 +284,6 @@ msgstr "Missivus — Microsoft Graph"
 #: model:ir.model,name:missivus_mail_graph.model_missivus_graph_mixin
 msgid "Missivus — Microsoft Graph configuration"
 msgstr "Configurazione di Missivus — Microsoft Graph"
-
-#. module: missivus_mail_graph
-#: model:ir.module.module,shortdesc:base.module_missivus_mail_graph
-msgid "Missivus — Microsoft Graph mail"
-msgstr "Missivus — e-mail tramite Microsoft Graph"
 
 #. module: missivus_mail_graph
 #. odoo-python

@@ -1,0 +1,131 @@
+<section class="oe_container">
+  <div class="oe_row oe_spaced">
+    <div class="oe_span12">
+      <h2 class="oe_slogan" style="color:#2b3ea7;">Missivus — Graph mail</h2>
+      <h3 class="oe_slogan">Send and receive Odoo mail through Microsoft Graph, with application permissions and a shared mailbox. No SMTP, no IMAP, no user login.</h3>
+      <p style="margin-top:16px;">Missivus signs in to Microsoft 365 as an application, with an app registration and its client secret, and sends and fetches mail as one shared mailbox. Nobody connects a personal account, and nothing stops working when a person leaves. Exchange Online limits the application to that mailbox.</p>
+      <p>Odoo 18.0, 19.0 and 20.0, Community (Enterprise not tested). No Python dependencies beyond Odoo's own.</p>
+    </div>
+  </div>
+</section>
+
+<section class="oe_container oe_dark">
+  <div class="oe_row oe_spaced">
+    <div class="oe_span12">
+      <h2 style="color:#2b3ea7;">What it does</h2>
+      <h3>Outgoing mail</h3>
+      <ul>
+        <li>Adds <b>Missivus — Microsoft Graph</b> as an authentication type on Outgoing Mail Servers.</li>
+        <li>Sends the exact message Odoo builds (attachments, inline images, headers, Message-Id, References) as raw MIME to Graph's <code>sendMail</code>, so threading keeps working.</li>
+        <li>Pins the server's FROM Filtering to the shared mailbox, so Odoo's own routing decides which mail goes through it.</li>
+        <li>Retries throttling, server errors and network failures on Odoo's mail cron: Microsoft's Retry-After, otherwise after 2, 4, 8, 16 and 32 minutes. After five retries the mail shows Delivery Failed.</li>
+        <li>Three administrator tests on the server forms: Test Connection, Send test email and Test &amp; Confirm.</li>
+      </ul>
+      <h3>Incoming mail</h3>
+      <ul>
+        <li>Adds <b>Missivus — Microsoft Graph</b> as a server type on Incoming Mail Servers.</li>
+        <li>Reads unread mail from the shared mailbox's Inbox, and only the Inbox, and hands it to Odoo's own mail gateway: aliases, catchall, threading and bounces work as with IMAP.</li>
+        <li>After import it marks each message read or moves it to a folder you name.</li>
+        <li>Messages Odoo must not import (too large, malformed, or a forged internal sender) go to a <i>Missivus Quarantine</i> folder in the same mailbox. Nothing is deleted.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section class="oe_container">
+  <div class="oe_row oe_spaced">
+    <div class="oe_span12">
+      <h2 style="color:#2b3ea7;">Screenshots</h2>
+      <p>The outgoing server, with example values:</p>
+      <img class="img img-fluid" src="outgoing_screenshot.png" alt="Outgoing Mail Server form with Missivus — Microsoft Graph selected" style="border:1px solid #dddddd;">
+      <p style="margin-top:24px;">The incoming server, with example values:</p>
+      <img class="img img-fluid" src="incoming_screenshot.png" alt="Incoming Mail Server form with Missivus — Microsoft Graph selected" style="border:1px solid #dddddd;">
+    </div>
+  </div>
+</section>
+
+<section class="oe_container oe_dark">
+  <div class="oe_row oe_spaced">
+    <div class="oe_span12">
+      <h2 style="color:#2b3ea7;">What you need</h2>
+      <ul>
+        <li>Odoo 18.0, 19.0 or 20.0 Community.</li>
+        <li>A Microsoft 365 tenant with Exchange Online, where you can create an app registration and run Exchange Online PowerShell as a member of the Organization Management role group.</li>
+        <li>A shared mailbox to send from, for example <code>noreply@example.com</code>.</li>
+      </ul>
+      <h2 style="color:#2b3ea7;">Set-up</h2>
+      <ol>
+        <li><b>App registration.</b> In the Microsoft Entra admin center, create an app registration: single tenant, no redirect URI. Copy the Application (client) ID and the Directory (tenant) ID.</li>
+        <li><b>No mail permission in Entra.</b> Leave API permissions without Mail.Send or Mail.ReadWrite: a permission granted there covers every mailbox in the tenant.</li>
+        <li><b>Client secret.</b> Under Certificates &amp; secrets, create a client secret and copy its <i>Value</i> (not the Secret ID). Note its expiry date.</li>
+        <li><b>Shared mailbox.</b> Create it in the Exchange admin center, or use an existing one.</li>
+        <li><b>RBAC for Applications (recommended).</b> In Exchange Online PowerShell, give the application the permissions on that mailbox only:
+          <pre style="margin-top:8px;">New-ServicePrincipal -AppId "APPLICATION-ID" -ObjectId "ENTERPRISE-APP-OBJECT-ID" -DisplayName "Missivus Odoo"
+New-ManagementScope -Name "Missivus Odoo mailboxes" -RecipientRestrictionFilter "EmailAddresses -eq 'noreply@example.com'"
+New-ManagementRoleAssignment -App "APPLICATION-ID" -Role "Application Mail.Send" -CustomResourceScope "Missivus Odoo mailboxes"
+Test-ServicePrincipalAuthorization -Identity "APPLICATION-ID" -Resource "noreply@example.com" | Format-Table</pre>
+          The test must show InScope True for the shared mailbox and False for any other mailbox. Exchange can take from 30 minutes to 2 hours to apply a new assignment.</li>
+        <li><b>Odoo.</b> Settings → Technical → Email → Outgoing Mail Servers → New: <i>Authenticate with</i> Missivus — Microsoft Graph, the two IDs, the client secret and the shared mailbox. Run Test Connection, then Send test email. Then set the alias domain's Default From Alias to the shared mailbox, so that Odoo sends its notifications as that address.</li>
+      </ol>
+      <p>The full guide, including incoming mail and troubleshooting, is in the README of the source repository.</p>
+    </div>
+  </div>
+</section>
+
+<section class="oe_container">
+  <div class="oe_row oe_spaced">
+    <div class="oe_span12">
+      <h2 style="color:#2b3ea7;">Minimum permissions</h2>
+      <ul>
+        <li>Mail.Send, to send.</li>
+        <li>Mail.ReadWrite, only for incoming mail: Missivus marks messages read, moves them and creates the quarantine folder.</li>
+      </ul>
+      <p>Both are granted in Exchange Online on the shared mailbox only, and none in Microsoft Entra.</p>
+    </div>
+  </div>
+</section>
+
+<section class="oe_container oe_dark">
+  <div class="oe_row oe_spaced">
+    <div class="oe_span12">
+      <h2 style="color:#2b3ea7;">Security</h2>
+      <ul>
+        <li>Whoever sees a failed email, including portal users, reads "The email could not be sent. An administrator can find the details in the Odoo server log (reference: 1a2b3c4d)." Microsoft's answer is never shown to them.</li>
+        <li>The server log gets one line per failure under that reference: HTTP status, OAuth or Graph error code and AADSTS code. Never the secret, a token, the tenant or client ID, or a mailbox address.</li>
+        <li>The administrator's tests show Microsoft's full answer, with the client secret, tokens and other credentials removed.</li>
+        <li>The client secret is write-only: once saved, it is never shown again to anyone, administrators included, in the interface or over RPC.</li>
+        <li>Requests go only to login.microsoftonline.com and graph.microsoft.com, with certificate verification, and never follow a redirect.</li>
+        <li>Versions 0.2.1 and earlier showed Microsoft's error text to users: security advisory GHSA-w6c8-2v8h-3g5x on GitHub, fixed in 0.3.0.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section class="oe_container">
+  <div class="oe_row oe_spaced">
+    <div class="oe_span12">
+      <h2 style="color:#2b3ea7;">Languages</h2>
+      <p>English, French, German, Italian, Portuguese (Portugal) and Spanish. Microsoft's terms follow Microsoft's own translations; Odoo's terms follow Odoo's. The server log stays in English, so a search for a reference always finds its line.</p>
+      <p>The German translation has not been reviewed by a native speaker. Corrections are welcome at <a href="mailto:support@missivus.com">support@missivus.com</a>.</p>
+      <h2 style="color:#2b3ea7;">Limitations</h2>
+      <ul>
+        <li>About 4 MB per outgoing message (Graph's sendMail request limit); Odoo turns larger attachments into download links.</li>
+        <li>Client secret only; no certificate credentials yet.</li>
+        <li>Incoming mail: unread messages in the Inbox only.</li>
+        <li>One shared mailbox per server record.</li>
+        <li>Microsoft's global cloud only.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section class="oe_container oe_dark">
+  <div class="oe_row oe_spaced">
+    <div class="oe_span12">
+      <h2 style="color:#2b3ea7;">Support</h2>
+      <p>It doesn't work: <a href="mailto:support@missivus.com">support@missivus.com</a>. Security reports: <a href="mailto:security@missivus.com">security@missivus.com</a>.</p>
+      <p>Website: missivus.com. Source code and the full guide: github.com/Missivus/missivus-odoo.</p>
+      <p>Licence: LGPL-3. Free.</p>
+    </div>
+  </div>
+</section>
