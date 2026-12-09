@@ -1,0 +1,36 @@
+# SPDX-FileCopyrightText: 2026 Solvetus
+# SPDX-License-Identifier: LGPL-3.0-or-later
+#
+# The rig of the negative gate. No published ports and no way out: the network is internal, and
+# the mock answers as login.microsoftonline.com and graph.microsoft.com. tests/gate/run.sh sets
+# every variable.
+services:
+  db:
+    image: ${POSTGRES}
+    environment: { POSTGRES_USER: odoo, POSTGRES_PASSWORD: odoo, POSTGRES_DB: postgres }
+    tmpfs: [ /var/lib/postgresql/data ]
+    healthcheck: { test: [ CMD, pg_isready, -U, odoo ], interval: 2s, retries: 60 }
+  mock:
+    image: ${ODOO_IMAGE}
+    user: root
+    entrypoint: [ python3, /gate/mock.py, /shared/journal ]
+    volumes: &files [ "${GATE_WORK}/gate:/gate:ro", "shared:/shared" ]
+    networks: { default: { aliases: [ login.microsoftonline.com, graph.microsoft.com ] } }
+  elsewhere:
+    image: ${ODOO_IMAGE}
+    user: root
+    entrypoint: [ python3, /gate/mock.py, /shared/elsewhere ]
+    volumes: *files
+    networks: { default: { aliases: [ elsewhere.mock.test ] } }
+  odoo:
+    image: ${ODOO_IMAGE}
+    entrypoint: [ sh, /gate/odoo.sh ]
+    environment: { REQUESTS_CA_BUNDLE: /shared/ca.pem }
+    volumes: [ "${GATE_WORK}/gate:/gate:ro", "${GATE_WORK}/addons:/mnt/addons:ro", "shared:/shared" ]
+    depends_on:
+      db: { condition: service_healthy }
+      mock: { condition: service_started }
+      elsewhere: { condition: service_started }
+networks:
+  default: { internal: true }
+volumes: { shared: {} }

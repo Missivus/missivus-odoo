@@ -6,4 +6,5 @@ from . import (
     test_graph_client_mailbox,
     test_ir_mail_server,
     test_mail_mail_retry,
+    test_redaction,
 )

@@ -1,222 +1,199 @@
 # SPDX-FileCopyrightText: 2026 Solvetus
 # SPDX-License-Identifier: LGPL-3.0-or-later
-from urllib.parse import quote
-
 import requests
 
-from odoo.tests import TransactionCase
+from odoo.tests import BaseCase, tagged
 
 from .. import graph_client
 from ..graph_client import (
-    FolderNotFoundError,
+    MessageTooLargeError,
     NotFoundError,
     PermanentDeliveryError,
     TransientDeliveryError,
 )
 from .common import (
     CREDS,
-    FOLDER_ID,
     MAILBOX,
-    GraphPostMock,
+    GraphMock,
     folder_list,
     graph_error,
     graph_json,
     message_list,
     mime_response,
+    response,
     token_ok,
 )
 
-RAW = b"From: a@example.org\r\nTo: inbox@example.com\r\nSubject: hi\r\n\r\nsecret body text\r\n"
 BASE = "https://graph.microsoft.com/v1.0/users/inbox%40example.com"
 
 
-class TestListUnread(TransactionCase):
-    def test_query_shape_filter_select_top_no_orderby(self):
-        with GraphPostMock(token_ok(), message_list("m1", "m2")) as post:
-            ids = graph_client.list_unread_message_ids(MAILBOX, FOLDER_ID, 50, **CREDS)
-        self.assertEqual(ids, ["m1", "m2"])
-        url, kwargs = post.mailbox_calls[0]
-        self.assertEqual(kwargs["method"], "GET")
-        # opaque Graph ids are percent-encoded as one path segment
-        self.assertEqual(url, f"{BASE}/mailFolders/{quote(FOLDER_ID, safe='')}/messages")
+def unread(page_size=50):
+    return list(graph_client.iter_unread_inbox_ids(MAILBOX, page_size, **CREDS))
+
+
+@tagged("post_install", "-at_install")
+class TestListUnread(BaseCase):
+    def test_lists_the_inbox_only_with_filter_select_top_and_no_orderby(self):
+        with GraphMock(token_ok(), message_list("m1", "m2")) as mock:
+            self.assertEqual(unread(25), ["m1", "m2"])
+        method, url, kwargs = mock.mailbox_calls[0]
+        self.assertEqual((method, url), ("GET", f"{BASE}/mailFolders/inbox/messages"))
         self.assertEqual(
-            kwargs["params"], {"$filter": "isRead eq false", "$select": "id", "$top": 50}
+            kwargs["params"], {"$filter": "isRead eq false", "$select": "id", "$top": 25}
         )
         self.assertNotIn("$orderby", kwargs["params"])
-        self.assertEqual(kwargs["headers"]["Authorization"], "Bearer tok-1")
-        self.assertEqual(kwargs["timeout"], graph_client.TIMEOUT)
 
-    def test_empty_folder(self):
-        with GraphPostMock(token_ok(), message_list()):
-            self.assertEqual(
-                graph_client.list_unread_message_ids(MAILBOX, FOLDER_ID, 5, **CREDS), []
-            )
+    def test_follows_next_link_as_given(self):
+        link = f"{BASE}/mailFolders/inbox/messages?$skiptoken=abc"
+        with GraphMock(token_ok(), message_list("m1", next_link=link), message_list("m2")) as mock:
+            self.assertEqual(unread(), ["m1", "m2"])
+        self.assertEqual(mock.mailbox_calls[1][1], link)
+        self.assertIsNone(mock.mailbox_calls[1][2]["params"])
+
+    def test_refuses_a_next_link_outside_graph(self):
+        link = "https://elsewhere.test/steal?x=1"
+        with GraphMock(token_ok(), message_list("m1", next_link=link)) as mock:
+            with self.assertRaises(PermanentDeliveryError):
+                unread()
+        self.assertEqual(len(mock.mailbox_calls), 1)
+
+    def test_stops_after_max_pages(self):
+        link = f"{BASE}/mailFolders/inbox/messages?$skiptoken=again"
+        pages = [message_list(f"m{i}", next_link=link) for i in range(graph_client.MAX_PAGES)]
+        with GraphMock(token_ok(), *pages) as mock:
+            self.assertEqual(len(unread()), graph_client.MAX_PAGES)
+        self.assertEqual(len(mock.mailbox_calls), graph_client.MAX_PAGES)
 
     def test_401_refreshes_once(self):
-        with GraphPostMock(
-            token_ok(token="stale"),
-            graph_error(401, "InvalidAuthenticationToken", "expired"),
-            token_ok(token="fresh"),
-            message_list("m1"),
-        ) as post:
-            graph_client.list_unread_message_ids(MAILBOX, FOLDER_ID, 5, **CREDS)
-        self.assertEqual(post.mailbox_calls[1][1]["headers"]["Authorization"], "Bearer fresh")
+        expired = graph_error(401, "InvalidAuthenticationToken", "expired")
+        with GraphMock(token_ok(), expired, token_ok(token="tok-2"), message_list("m1")) as mock:
+            self.assertEqual(unread(), ["m1"])
+        self.assertEqual(len(mock.token_calls), 2)
 
-    def test_second_401_is_permanent(self):
-        with GraphPostMock(
-            token_ok(),
-            graph_error(401, "InvalidAuthenticationToken", "bad"),
-            token_ok(),
-            graph_error(401, "InvalidAuthenticationToken", "still bad"),
+    def test_status_mapping(self):
+        for status, cls in (
+            (403, PermanentDeliveryError),
+            (503, TransientDeliveryError),
+            (429, TransientDeliveryError),
         ):
-            with self.assertRaises(PermanentDeliveryError) as cm:
-                graph_client.list_unread_message_ids(MAILBOX, FOLDER_ID, 5, **CREDS)
-        self.assertEqual(cm.exception.status, 401)
-
-    def test_transient_and_permanent_mapping(self):
-        later = graph_error(503, "ServiceUnavailable", "x", {"Retry-After": "7"})
-        with GraphPostMock(token_ok(), later):
-            with self.assertRaises(TransientDeliveryError) as cm:
-                graph_client.list_unread_message_ids(MAILBOX, FOLDER_ID, 5, **CREDS)
-        self.assertEqual(cm.exception.retry_after, 7)
-        with GraphPostMock(token_ok(), graph_error(403, "ErrorAccessDenied", "denied")):
-            with self.assertRaises(PermanentDeliveryError) as cm:
-                graph_client.list_unread_message_ids(MAILBOX, FOLDER_ID, 5, **CREDS)
-        self.assertIn("ErrorAccessDenied", str(cm.exception))
-        self.assertNotIn(CREDS["client_secret"], str(cm.exception))
-
-    def test_429_is_transient(self):
-        throttled = graph_error(429, "TooManyRequests", "slow", {"Retry-After": "120"})
-        with GraphPostMock(token_ok(), throttled):
-            with self.assertRaises(TransientDeliveryError) as cm:
-                graph_client.list_unread_message_ids(MAILBOX, FOLDER_ID, 5, **CREDS)
-        self.assertEqual(cm.exception.retry_after, 120)
+            with self.subTest(status=status):
+                with (
+                    GraphMock(token_ok(), graph_error(status, "X", "y")),
+                    self.assertRaises(cls) as caught,
+                ):
+                    unread()
+                self.assertTrue(str(caught.exception).startswith("list messages failed (HTTP"))
 
     def test_network_error_is_transient(self):
-        with GraphPostMock(token_ok(), requests.ConnectionError("boom")):
-            with self.assertRaises(TransientDeliveryError):
-                graph_client.list_unread_message_ids(MAILBOX, FOLDER_ID, 5, **CREDS)
+        with (
+            GraphMock(token_ok(), requests.ConnectionError("down")),
+            self.assertRaises(TransientDeliveryError),
+        ):
+            unread()
 
 
-class TestFetchRawMime(TransactionCase):
-    def test_returns_exact_bytes(self):
-        with GraphPostMock(token_ok(), mime_response(RAW)) as post:
-            raw = graph_client.fetch_raw_mime(MAILBOX, "m1", **CREDS)
-        self.assertEqual(raw, RAW)
-        url, kwargs = post.mailbox_calls[0]
-        self.assertEqual(kwargs["method"], "GET")
-        self.assertEqual(url, f"{BASE}/messages/m1/$value")
+@tagged("post_install", "-at_install")
+class TestFetchRawMime(BaseCase):
+    RAW = b"From: a@example.org\r\nSubject: hi\r\n\r\nbody\r\n"
 
-    def test_404_is_not_found_and_error_text_has_no_body(self):
-        with GraphPostMock(token_ok(), graph_error(404, "ErrorItemNotFound", "gone")):
-            with self.assertRaises(NotFoundError) as cm:
-                graph_client.fetch_raw_mime(MAILBOX, "m1", **CREDS)
-        self.assertIsInstance(cm.exception, PermanentDeliveryError)
-        self.assertIn("m1", str(cm.exception))
-        self.assertNotIn("secret body text", str(cm.exception))
+    def test_returns_exact_bytes_streamed_without_redirects(self):
+        with GraphMock(token_ok(), mime_response(self.RAW)) as mock:
+            raw = graph_client.fetch_raw_mime(MAILBOX, "m/1", 1000, **CREDS)
+        self.assertEqual(raw, self.RAW)
+        method, url, kwargs = mock.mailbox_calls[0]
+        self.assertEqual(url, f"{BASE}/messages/m%2F1/$value")
+        self.assertTrue(kwargs["stream"])
+
+    def test_declared_size_over_the_limit_is_refused(self):
+        big = mime_response(self.RAW)
+        big.headers["Content-Length"] = "5000"
+        with GraphMock(token_ok(), big), self.assertRaises(MessageTooLargeError) as caught:
+            graph_client.fetch_raw_mime(MAILBOX, "m1", 1000, **CREDS)
+        self.assertEqual(str(caught.exception), "fetch message failed (MessageTooLarge)")
+
+    def test_streamed_size_over_the_limit_is_refused(self):
+        with (
+            GraphMock(token_ok(), mime_response(b"x" * 2000)),
+            self.assertRaises(MessageTooLargeError),
+        ):
+            graph_client.fetch_raw_mime(MAILBOX, "m1", 1000, **CREDS)
+
+    def test_404_is_not_found_and_error_text_has_no_id(self):
+        with (
+            GraphMock(token_ok(), graph_error(404, "ErrorItemNotFound", "gone")),
+            self.assertRaises(NotFoundError) as caught,
+        ):
+            graph_client.fetch_raw_mime(MAILBOX, "secret-message-id", 1000, **CREDS)
+        self.assertNotIn("secret-message-id", str(caught.exception))
 
 
-class TestMarkReadAndMove(TransactionCase):
+@tagged("post_install", "-at_install")
+class TestMarkReadAndMove(BaseCase):
     def test_mark_read_patch_body(self):
-        with GraphPostMock(token_ok(), graph_json({"id": "m1", "isRead": True})) as post:
+        with GraphMock(token_ok(), graph_json({"id": "m1"})) as mock:
             graph_client.mark_read(MAILBOX, "m1", **CREDS)
-        url, kwargs = post.mailbox_calls[0]
-        self.assertEqual(kwargs["method"], "PATCH")
-        self.assertEqual(url, f"{BASE}/messages/m1")
-        self.assertEqual(kwargs["json"], {"isRead": True})
-
-    def test_move_post_body(self):
-        with GraphPostMock(token_ok(), graph_json({"id": "m1-new"}, status=201)) as post:
-            graph_client.move_message(MAILBOX, "m1", FOLDER_ID, **CREDS)
-        url, kwargs = post.mailbox_calls[0]
-        self.assertEqual(kwargs["method"], "POST")
-        self.assertEqual(url, f"{BASE}/messages/m1/move")
-        self.assertEqual(kwargs["json"], {"destinationId": FOLDER_ID})
-
-    def test_move_404_is_not_found(self):
-        with GraphPostMock(token_ok(), graph_error(404, "ErrorItemNotFound", "gone")):
-            with self.assertRaises(NotFoundError):
-                graph_client.move_message(MAILBOX, "m1", FOLDER_ID, **CREDS)
-
-
-class TestFolders(TransactionCase):
-    def test_resolve_well_known_inbox(self):
-        inbox = graph_json({"id": FOLDER_ID, "displayName": "Inbox"})
-        with GraphPostMock(token_ok(), inbox) as post:
-            self.assertEqual(graph_client.resolve_folder(MAILBOX, "inbox", **CREDS), FOLDER_ID)
-        url, kwargs = post.mailbox_calls[0]
-        self.assertEqual(url, f"{BASE}/mailFolders/inbox")
-        self.assertEqual(kwargs["params"], {"$select": "id"})
-
-    def test_resolve_well_known_is_case_insensitive(self):
-        with GraphPostMock(token_ok(), graph_json({"id": FOLDER_ID})) as post:
-            graph_client.resolve_folder(MAILBOX, "  Inbox ", **CREDS)
-        self.assertEqual(post.mailbox_calls[0][0], f"{BASE}/mailFolders/inbox")
-
-    def test_resolve_custom_by_display_name(self):
-        with GraphPostMock(token_ok(), folder_list(("f9", "Odoo Leads"))) as post:
-            self.assertEqual(graph_client.resolve_folder(MAILBOX, "Odoo Leads", **CREDS), "f9")
-        url, kwargs = post.mailbox_calls[0]
-        self.assertEqual(url, f"{BASE}/mailFolders")
+        method, url, kwargs = mock.mailbox_calls[0]
         self.assertEqual(
-            kwargs["params"],
-            {"$filter": "displayName eq 'Odoo Leads'", "$select": "id,displayName"},
+            (method, url, kwargs["json"]), ("PATCH", f"{BASE}/messages/m1", {"isRead": True})
         )
 
-    def test_resolve_escapes_single_quote(self):
-        with GraphPostMock(token_ok(), folder_list(("f1", "Bob's"))) as post:
-            graph_client.resolve_folder(MAILBOX, "Bob's", **CREDS)
-        self.assertEqual(post.mailbox_calls[0][1]["params"]["$filter"], "displayName eq 'Bob''s'")
+    def test_move_post_body(self):
+        with GraphMock(token_ok(), graph_json({"id": "m1b"}, 201)) as mock:
+            graph_client.move_message(MAILBOX, "m1", "F1", **CREDS)
+        method, url, kwargs = mock.mailbox_calls[0]
+        self.assertEqual(
+            (method, url, kwargs["json"]),
+            ("POST", f"{BASE}/messages/m1/move", {"destinationId": "F1"}),
+        )
 
-    def test_resolve_custom_not_found(self):
-        with GraphPostMock(token_ok(), folder_list()):
-            with self.assertRaises(FolderNotFoundError) as cm:
-                graph_client.resolve_folder(MAILBOX, "Nope", **CREDS)
-        self.assertIn("Nope", str(cm.exception))
-        self.assertIsInstance(cm.exception, PermanentDeliveryError)
+    def test_move_404_is_not_found(self):
+        with (
+            GraphMock(token_ok(), graph_error(404, "ErrorItemNotFound", "gone")),
+            self.assertRaises(NotFoundError),
+        ):
+            graph_client.move_message(MAILBOX, "m1", "F1", **CREDS)
 
-    def test_resolve_well_known_404_is_folder_not_found(self):
-        with GraphPostMock(token_ok(), graph_error(404, "ErrorFolderNotFound", "no such")):
-            with self.assertRaises(FolderNotFoundError):
-                graph_client.resolve_folder(MAILBOX, "archive", **CREDS)
 
-    def test_ensure_folder_existing(self):
-        with GraphPostMock(token_ok(), folder_list(("q1", "Missivus Quarantine"))) as post:
+@tagged("post_install", "-at_install")
+class TestFolders(BaseCase):
+    def test_well_known_folder_reads_the_folder_only(self):
+        with GraphMock(token_ok(), graph_json({"id": "SENT"})) as mock:
             self.assertEqual(
-                graph_client.ensure_folder(MAILBOX, "Missivus Quarantine", **CREDS), "q1"
+                graph_client.well_known_folder_id(MAILBOX, "sentitems", **CREDS), "SENT"
             )
-        self.assertEqual(len(post.mailbox_calls), 1)
+        method, url, kwargs = mock.mailbox_calls[0]
+        self.assertEqual((method, url), ("GET", f"{BASE}/mailFolders/sentitems"))
+        self.assertEqual(kwargs["params"], {"$select": "id"})
+
+    def test_ensure_folder_existing_escapes_quotes(self):
+        with GraphMock(token_ok(), folder_list(("F1", "O'Brien"))) as mock:
+            self.assertEqual(graph_client.ensure_folder(MAILBOX, "O'Brien", **CREDS), "F1")
+        self.assertEqual(mock.mailbox_calls[0][2]["params"]["$filter"], "displayName eq 'O''Brien'")
 
     def test_ensure_folder_creates(self):
-        created = graph_json({"id": "q2"}, status=201)
-        with GraphPostMock(token_ok(), folder_list(), created) as post:
-            self.assertEqual(
-                graph_client.ensure_folder(MAILBOX, "Missivus Quarantine", **CREDS), "q2"
-            )
-        url, kwargs = post.mailbox_calls[1]
-        self.assertEqual(kwargs["method"], "POST")
-        self.assertEqual(url, f"{BASE}/mailFolders")
-        self.assertEqual(kwargs["json"], {"displayName": "Missivus Quarantine"})
+        with GraphMock(token_ok(), folder_list(), graph_json({"id": "NEW"}, 201)) as mock:
+            self.assertEqual(graph_client.ensure_folder(MAILBOX, "Done", **CREDS), "NEW")
+        self.assertEqual(mock.mailbox_calls[1][2]["json"], {"displayName": "Done"})
 
     def test_ensure_folder_race_re_resolves(self):
-        # Two workers: the other one created it between our list and our POST (409)
-        with GraphPostMock(
+        with GraphMock(
             token_ok(),
             folder_list(),
-            graph_error(409, "ErrorFolderExists", "exists"),
-            folder_list(("q3", "Missivus Quarantine")),
+            graph_error(409, "ErrorFolderExists", "x"),
+            folder_list(("F9", "Done")),
         ):
-            self.assertEqual(
-                graph_client.ensure_folder(MAILBOX, "Missivus Quarantine", **CREDS), "q3"
-            )
+            self.assertEqual(graph_client.ensure_folder(MAILBOX, "Done", **CREDS), "F9")
 
     def test_ensure_folder_race_lost_and_still_missing_raises(self):
-        with GraphPostMock(
-            token_ok(),
-            folder_list(),
-            graph_error(409, "ErrorFolderExists", "exists"),
-            folder_list(),
+        with GraphMock(
+            token_ok(), folder_list(), graph_error(409, "ErrorFolderExists", "x"), folder_list()
         ):
-            with self.assertRaises(PermanentDeliveryError) as cm:
-                graph_client.ensure_folder(MAILBOX, "Missivus Quarantine", **CREDS)
-        self.assertEqual(cm.exception.status, 409)
+            with self.assertRaises(PermanentDeliveryError):
+                graph_client.ensure_folder(MAILBOX, "Done", **CREDS)
+
+    def test_folder_answer_without_id_is_an_error(self):
+        with (
+            GraphMock(token_ok(), response(200, {"value": "odd"})),
+            self.assertRaises(PermanentDeliveryError),
+        ):
+            graph_client.well_known_folder_id(MAILBOX, "inbox", **CREDS)

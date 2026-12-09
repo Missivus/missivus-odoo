@@ -1,0 +1,993 @@
+{
+  "about": "Redaction conformance vectors. \"vectors\" is the behaviour every Missivus redactor shares; \"ghostOnly\" is stricter here than in the source tag.",
+  "derivedFrom": {
+    "repo": "Solvetus/missivus-matomo",
+    "tag": "v0.1.7",
+    "commit": "919683b3434a59ba0c36d30f5a49e9cdf6fd1eab",
+    "file": "tests/Unit/RedactorTest.php"
+  },
+  "vectors": [
+    {
+      "name": "a known secret is blanked wherever it appears",
+      "method": "redact",
+      "literals": [
+        "super-secret-value"
+      ],
+      "input": "sending with super-secret-value now",
+      "contains": [
+        "***redacted***"
+      ],
+      "absent": [
+        "super-secret-value"
+      ]
+    },
+    {
+      "name": "an access token in a JSON body is blanked",
+      "method": "redact",
+      "literals": [],
+      "input": "{\"access_token\":\"eyJ0eXAiOiJKV1QifQ.payload.signature\",\"expires_in\":3600}",
+      "contains": [
+        "expires_in"
+      ],
+      "absent": [
+        "eyJ0eXAiOiJKV1QifQ"
+      ]
+    },
+    {
+      "name": "form-encoded credentials are blanked",
+      "method": "redact",
+      "literals": [],
+      "input": "grant_type=client_credentials&client_secret=abcd1234efgh&scope=.default",
+      "contains": [
+        "grant_type=client_credentials",
+        "scope=.default"
+      ],
+      "absent": [
+        "abcd1234efgh"
+      ]
+    },
+    {
+      "name": "credentials inside a URL are blanked",
+      "method": "redact",
+      "literals": [],
+      "input": "refusing https://admin:hunter2-correct-horse@login.evil.test as a base URL",
+      "contains": [
+        "login.evil.test"
+      ],
+      "absent": [
+        "hunter2-correct-horse",
+        "admin"
+      ]
+    },
+    {
+      "name": "an email address is not mistaken for URL credentials",
+      "method": "redact",
+      "literals": [],
+      "input": "Missivus: forcing From to noreply@example.com; see https://graph.example.test/v1.0/users/noreply@example.com/sendMail",
+      "equals": "Missivus: forcing From to noreply@example.com; see https://graph.example.test/v1.0/users/noreply@example.com/sendMail"
+    },
+    {
+      "name": "secret-looking query parameters are blanked",
+      "method": "redact",
+      "literals": [],
+      "input": "https://login.evil.test/?access_token=TOKEN-VALUE&client_secret=SECRET-VALUE&code=CODE-VALUE&tenant=contoso",
+      "contains": [
+        "tenant=contoso"
+      ],
+      "absent": [
+        "TOKEN-VALUE",
+        "SECRET-VALUE",
+        "CODE-VALUE"
+      ]
+    },
+    {
+      "name": "a URL fragment is blanked",
+      "method": "redact",
+      "literals": [],
+      "input": "base URL was https://login.evil.test/#FRAGMENT-VALUE",
+      "contains": [
+        "login.evil.test"
+      ],
+      "absent": [
+        "FRAGMENT-VALUE"
+      ]
+    },
+    {
+      "name": "a Bearer header is blanked",
+      "method": "redact",
+      "literals": [],
+      "input": "Authorization: Bearer abcdefghijklmnop1234567890",
+      "absent": [
+        "abcdefghijklmnop1234567890"
+      ]
+    },
+    {
+      "name": "a bare JWT is blanked",
+      "method": "redact",
+      "literals": [],
+      "input": "assertion was eyJhbGciOiJQUzI1NiJ9.eyJpc3MiOiJ4In0.c2lnbmF0dXJl done",
+      "contains": [
+        "assertion was"
+      ],
+      "absent": [
+        "eyJhbGciOiJQUzI1NiJ9"
+      ]
+    },
+    {
+      "name": "a very long body is truncated",
+      "method": "redactBody",
+      "literals": [],
+      "input": [
+        {
+          "repeat": "x",
+          "times": 5000
+        }
+      ],
+      "equals": [
+        {
+          "repeat": "x",
+          "times": 2000
+        },
+        "… (truncated)"
+      ]
+    },
+    {
+      "name": "a secret straddling the cut leaves no fragment: cut 1 bytes in",
+      "method": "redactBody",
+      "literals": [
+        "STRADDLE-super-secret-value"
+      ],
+      "input": [
+        {
+          "repeat": "x",
+          "times": 1999
+        },
+        "STRADDLE-super-secret-value",
+        {
+          "repeat": "y",
+          "times": 500
+        }
+      ],
+      "contains": [
+        "(truncated)"
+      ],
+      "absent": [
+        "S"
+      ]
+    },
+    {
+      "name": "a secret straddling the cut leaves no fragment: cut 2 bytes in",
+      "method": "redactBody",
+      "literals": [
+        "STRADDLE-super-secret-value"
+      ],
+      "input": [
+        {
+          "repeat": "x",
+          "times": 1998
+        },
+        "STRADDLE-super-secret-value",
+        {
+          "repeat": "y",
+          "times": 500
+        }
+      ],
+      "contains": [
+        "(truncated)"
+      ],
+      "absent": [
+        "S"
+      ]
+    },
+    {
+      "name": "a secret straddling the cut leaves no fragment: cut 3 bytes in",
+      "method": "redactBody",
+      "literals": [
+        "STRADDLE-super-secret-value"
+      ],
+      "input": [
+        {
+          "repeat": "x",
+          "times": 1997
+        },
+        "STRADDLE-super-secret-value",
+        {
+          "repeat": "y",
+          "times": 500
+        }
+      ],
+      "contains": [
+        "(truncated)"
+      ],
+      "absent": [
+        "S"
+      ]
+    },
+    {
+      "name": "a secret straddling the cut leaves no fragment: cut 4 bytes in",
+      "method": "redactBody",
+      "literals": [
+        "STRADDLE-super-secret-value"
+      ],
+      "input": [
+        {
+          "repeat": "x",
+          "times": 1996
+        },
+        "STRADDLE-super-secret-value",
+        {
+          "repeat": "y",
+          "times": 500
+        }
+      ],
+      "contains": [
+        "(truncated)"
+      ],
+      "absent": [
+        "S"
+      ]
+    },
+    {
+      "name": "a secret straddling the cut leaves no fragment: cut 5 bytes in",
+      "method": "redactBody",
+      "literals": [
+        "STRADDLE-super-secret-value"
+      ],
+      "input": [
+        {
+          "repeat": "x",
+          "times": 1995
+        },
+        "STRADDLE-super-secret-value",
+        {
+          "repeat": "y",
+          "times": 500
+        }
+      ],
+      "contains": [
+        "(truncated)"
+      ],
+      "absent": [
+        "S"
+      ]
+    },
+    {
+      "name": "a secret straddling the cut leaves no fragment: cut 6 bytes in",
+      "method": "redactBody",
+      "literals": [
+        "STRADDLE-super-secret-value"
+      ],
+      "input": [
+        {
+          "repeat": "x",
+          "times": 1994
+        },
+        "STRADDLE-super-secret-value",
+        {
+          "repeat": "y",
+          "times": 500
+        }
+      ],
+      "contains": [
+        "(truncated)"
+      ],
+      "absent": [
+        "S"
+      ]
+    },
+    {
+      "name": "a secret straddling the cut leaves no fragment: cut 7 bytes in",
+      "method": "redactBody",
+      "literals": [
+        "STRADDLE-super-secret-value"
+      ],
+      "input": [
+        {
+          "repeat": "x",
+          "times": 1993
+        },
+        "STRADDLE-super-secret-value",
+        {
+          "repeat": "y",
+          "times": 500
+        }
+      ],
+      "contains": [
+        "(truncated)"
+      ],
+      "absent": [
+        "S"
+      ]
+    },
+    {
+      "name": "a secret straddling the cut leaves no fragment: cut 8 bytes in",
+      "method": "redactBody",
+      "literals": [
+        "STRADDLE-super-secret-value"
+      ],
+      "input": [
+        {
+          "repeat": "x",
+          "times": 1992
+        },
+        "STRADDLE-super-secret-value",
+        {
+          "repeat": "y",
+          "times": 500
+        }
+      ],
+      "contains": [
+        "(truncated)"
+      ],
+      "absent": [
+        "S"
+      ]
+    },
+    {
+      "name": "a secret straddling the cut leaves no fragment: cut 9 bytes in",
+      "method": "redactBody",
+      "literals": [
+        "STRADDLE-super-secret-value"
+      ],
+      "input": [
+        {
+          "repeat": "x",
+          "times": 1991
+        },
+        "STRADDLE-super-secret-value",
+        {
+          "repeat": "y",
+          "times": 500
+        }
+      ],
+      "contains": [
+        "(truncated)"
+      ],
+      "absent": [
+        "S"
+      ]
+    },
+    {
+      "name": "a secret straddling the cut leaves no fragment: cut 10 bytes in",
+      "method": "redactBody",
+      "literals": [
+        "STRADDLE-super-secret-value"
+      ],
+      "input": [
+        {
+          "repeat": "x",
+          "times": 1990
+        },
+        "STRADDLE-super-secret-value",
+        {
+          "repeat": "y",
+          "times": 500
+        }
+      ],
+      "contains": [
+        "(truncated)"
+      ],
+      "absent": [
+        "S"
+      ]
+    },
+    {
+      "name": "a secret straddling the cut leaves no fragment: cut 11 bytes in",
+      "method": "redactBody",
+      "literals": [
+        "STRADDLE-super-secret-value"
+      ],
+      "input": [
+        {
+          "repeat": "x",
+          "times": 1989
+        },
+        "STRADDLE-super-secret-value",
+        {
+          "repeat": "y",
+          "times": 500
+        }
+      ],
+      "contains": [
+        "(truncated)"
+      ],
+      "absent": [
+        "S"
+      ]
+    },
+    {
+      "name": "a secret straddling the cut leaves no fragment: cut 12 bytes in",
+      "method": "redactBody",
+      "literals": [
+        "STRADDLE-super-secret-value"
+      ],
+      "input": [
+        {
+          "repeat": "x",
+          "times": 1988
+        },
+        "STRADDLE-super-secret-value",
+        {
+          "repeat": "y",
+          "times": 500
+        }
+      ],
+      "contains": [
+        "(truncated)"
+      ],
+      "absent": [
+        "S"
+      ]
+    },
+    {
+      "name": "a secret straddling the cut leaves no fragment: cut 13 bytes in",
+      "method": "redactBody",
+      "literals": [
+        "STRADDLE-super-secret-value"
+      ],
+      "input": [
+        {
+          "repeat": "x",
+          "times": 1987
+        },
+        "STRADDLE-super-secret-value",
+        {
+          "repeat": "y",
+          "times": 500
+        }
+      ],
+      "contains": [
+        "(truncated)"
+      ],
+      "absent": [
+        "S"
+      ]
+    },
+    {
+      "name": "a secret straddling the cut leaves no fragment: cut 14 bytes in",
+      "method": "redactBody",
+      "literals": [
+        "STRADDLE-super-secret-value"
+      ],
+      "input": [
+        {
+          "repeat": "x",
+          "times": 1986
+        },
+        "STRADDLE-super-secret-value",
+        {
+          "repeat": "y",
+          "times": 500
+        }
+      ],
+      "contains": [
+        "(truncated)"
+      ],
+      "absent": [
+        "S"
+      ]
+    },
+    {
+      "name": "a secret straddling the cut leaves no fragment: cut 15 bytes in",
+      "method": "redactBody",
+      "literals": [
+        "STRADDLE-super-secret-value"
+      ],
+      "input": [
+        {
+          "repeat": "x",
+          "times": 1985
+        },
+        "STRADDLE-super-secret-value",
+        {
+          "repeat": "y",
+          "times": 500
+        }
+      ],
+      "contains": [
+        "(truncated)"
+      ],
+      "absent": [
+        "S"
+      ]
+    },
+    {
+      "name": "a secret straddling the cut leaves no fragment: cut 16 bytes in",
+      "method": "redactBody",
+      "literals": [
+        "STRADDLE-super-secret-value"
+      ],
+      "input": [
+        {
+          "repeat": "x",
+          "times": 1984
+        },
+        "STRADDLE-super-secret-value",
+        {
+          "repeat": "y",
+          "times": 500
+        }
+      ],
+      "contains": [
+        "(truncated)"
+      ],
+      "absent": [
+        "S"
+      ]
+    },
+    {
+      "name": "a secret straddling the cut leaves no fragment: cut 17 bytes in",
+      "method": "redactBody",
+      "literals": [
+        "STRADDLE-super-secret-value"
+      ],
+      "input": [
+        {
+          "repeat": "x",
+          "times": 1983
+        },
+        "STRADDLE-super-secret-value",
+        {
+          "repeat": "y",
+          "times": 500
+        }
+      ],
+      "contains": [
+        "(truncated)"
+      ],
+      "absent": [
+        "S"
+      ]
+    },
+    {
+      "name": "a secret straddling the cut leaves no fragment: cut 18 bytes in",
+      "method": "redactBody",
+      "literals": [
+        "STRADDLE-super-secret-value"
+      ],
+      "input": [
+        {
+          "repeat": "x",
+          "times": 1982
+        },
+        "STRADDLE-super-secret-value",
+        {
+          "repeat": "y",
+          "times": 500
+        }
+      ],
+      "contains": [
+        "(truncated)"
+      ],
+      "absent": [
+        "S"
+      ]
+    },
+    {
+      "name": "a secret straddling the cut leaves no fragment: cut 19 bytes in",
+      "method": "redactBody",
+      "literals": [
+        "STRADDLE-super-secret-value"
+      ],
+      "input": [
+        {
+          "repeat": "x",
+          "times": 1981
+        },
+        "STRADDLE-super-secret-value",
+        {
+          "repeat": "y",
+          "times": 500
+        }
+      ],
+      "contains": [
+        "(truncated)"
+      ],
+      "absent": [
+        "S"
+      ]
+    },
+    {
+      "name": "a secret straddling the cut leaves no fragment: cut 20 bytes in",
+      "method": "redactBody",
+      "literals": [
+        "STRADDLE-super-secret-value"
+      ],
+      "input": [
+        {
+          "repeat": "x",
+          "times": 1980
+        },
+        "STRADDLE-super-secret-value",
+        {
+          "repeat": "y",
+          "times": 500
+        }
+      ],
+      "contains": [
+        "(truncated)"
+      ],
+      "absent": [
+        "S"
+      ]
+    },
+    {
+      "name": "a secret straddling the cut leaves no fragment: cut 21 bytes in",
+      "method": "redactBody",
+      "literals": [
+        "STRADDLE-super-secret-value"
+      ],
+      "input": [
+        {
+          "repeat": "x",
+          "times": 1979
+        },
+        "STRADDLE-super-secret-value",
+        {
+          "repeat": "y",
+          "times": 500
+        }
+      ],
+      "contains": [
+        "(truncated)"
+      ],
+      "absent": [
+        "S"
+      ]
+    },
+    {
+      "name": "a secret straddling the cut leaves no fragment: cut 22 bytes in",
+      "method": "redactBody",
+      "literals": [
+        "STRADDLE-super-secret-value"
+      ],
+      "input": [
+        {
+          "repeat": "x",
+          "times": 1978
+        },
+        "STRADDLE-super-secret-value",
+        {
+          "repeat": "y",
+          "times": 500
+        }
+      ],
+      "contains": [
+        "(truncated)"
+      ],
+      "absent": [
+        "S"
+      ]
+    },
+    {
+      "name": "a secret straddling the cut leaves no fragment: cut 23 bytes in",
+      "method": "redactBody",
+      "literals": [
+        "STRADDLE-super-secret-value"
+      ],
+      "input": [
+        {
+          "repeat": "x",
+          "times": 1977
+        },
+        "STRADDLE-super-secret-value",
+        {
+          "repeat": "y",
+          "times": 500
+        }
+      ],
+      "contains": [
+        "(truncated)"
+      ],
+      "absent": [
+        "S"
+      ]
+    },
+    {
+      "name": "a secret straddling the cut leaves no fragment: cut 24 bytes in",
+      "method": "redactBody",
+      "literals": [
+        "STRADDLE-super-secret-value"
+      ],
+      "input": [
+        {
+          "repeat": "x",
+          "times": 1976
+        },
+        "STRADDLE-super-secret-value",
+        {
+          "repeat": "y",
+          "times": 500
+        }
+      ],
+      "contains": [
+        "(truncated)"
+      ],
+      "absent": [
+        "S"
+      ]
+    },
+    {
+      "name": "a secret straddling the cut leaves no fragment: cut 25 bytes in",
+      "method": "redactBody",
+      "literals": [
+        "STRADDLE-super-secret-value"
+      ],
+      "input": [
+        {
+          "repeat": "x",
+          "times": 1975
+        },
+        "STRADDLE-super-secret-value",
+        {
+          "repeat": "y",
+          "times": 500
+        }
+      ],
+      "contains": [
+        "(truncated)"
+      ],
+      "absent": [
+        "S"
+      ]
+    },
+    {
+      "name": "a secret straddling the cut leaves no fragment: cut 26 bytes in",
+      "method": "redactBody",
+      "literals": [
+        "STRADDLE-super-secret-value"
+      ],
+      "input": [
+        {
+          "repeat": "x",
+          "times": 1974
+        },
+        "STRADDLE-super-secret-value",
+        {
+          "repeat": "y",
+          "times": 500
+        }
+      ],
+      "contains": [
+        "(truncated)"
+      ],
+      "absent": [
+        "S"
+      ]
+    },
+    {
+      "name": "a JWT straddling the cut leaves no fragment",
+      "method": "redactBody",
+      "literals": [],
+      "input": [
+        {
+          "repeat": "x",
+          "times": 1900
+        },
+        " eyJhbGciOiJQUzI1NiJ9.",
+        {
+          "repeat": "QUJD",
+          "times": 100
+        },
+        ".c2lnbmF0dXJl",
+        {
+          "repeat": " y",
+          "times": 300
+        }
+      ],
+      "absent": [
+        "eyJ",
+        "QUJD"
+      ]
+    },
+    {
+      "name": "a JSON token straddling the cut leaves no fragment",
+      "method": "redactBody",
+      "literals": [],
+      "input": [
+        "{\"pad\":\"",
+        {
+          "repeat": "x",
+          "times": 1900
+        },
+        "\",\"access_token\":\"opaque-",
+        {
+          "repeat": "QUJD",
+          "times": 100
+        },
+        "\"}"
+      ],
+      "absent": [
+        "opaque",
+        "QUJD"
+      ]
+    },
+    {
+      "name": "the AADSTS code in a Microsoft error_uri survives (1)",
+      "method": "redact",
+      "literals": [],
+      "input": "{\"error_codes\":[90002],\"error_uri\":\"https://login.microsoftonline.com/error?code=90002\"}",
+      "equals": "{\"error_codes\":[90002],\"error_uri\":\"https://login.microsoftonline.com/error?code=90002\"}"
+    },
+    {
+      "name": "the AADSTS code in a Microsoft error_uri survives (2)",
+      "method": "redact",
+      "literals": [],
+      "input": "{\"error_uri\":\"https:\\/\\/login.microsoftonline.com\\/error?code=7000215\"}",
+      "equals": "{\"error_uri\":\"https:\\/\\/login.microsoftonline.com\\/error?code=7000215\"}"
+    },
+    {
+      "name": "the AADSTS code in a Microsoft error_uri survives (3)",
+      "method": "redact",
+      "literals": [],
+      "input": "see https://login.microsoftonline.us/error?code=700027 for details",
+      "equals": "see https://login.microsoftonline.us/error?code=700027 for details"
+    },
+    {
+      "name": "every other code parameter is blanked: https://app.example.test/callback?code=0.AXkA-authorisation",
+      "method": "redact",
+      "literals": [],
+      "input": "https://app.example.test/callback?code=0.AXkA-authorisation",
+      "contains": [
+        "code=***redacted***"
+      ],
+      "absent": [
+        "authorisation",
+        "123456"
+      ]
+    },
+    {
+      "name": "every other code parameter is blanked: https://login.example.test/error?code=0.AXkA-authorisation",
+      "method": "redact",
+      "literals": [],
+      "input": "https://login.example.test/error?code=0.AXkA-authorisation",
+      "contains": [
+        "code=***redacted***"
+      ],
+      "absent": [
+        "authorisation",
+        "123456"
+      ]
+    },
+    {
+      "name": "every other code parameter is blanked: https://login.example.test/error?code=90002-authorisation",
+      "method": "redact",
+      "literals": [],
+      "input": "https://login.example.test/error?code=90002-authorisation",
+      "contains": [
+        "code=***redacted***"
+      ],
+      "absent": [
+        "authorisation",
+        "123456"
+      ]
+    },
+    {
+      "name": "every other code parameter is blanked: https://login.example.test/error?state=x&code=123456",
+      "method": "redact",
+      "literals": [],
+      "input": "https://login.example.test/error?state=x&code=123456",
+      "contains": [
+        "code=***redacted***"
+      ],
+      "absent": [
+        "authorisation",
+        "123456"
+      ]
+    },
+    {
+      "name": "every other code parameter is blanked: grant_type=authorization_code&code=123456",
+      "method": "redact",
+      "literals": [],
+      "input": "grant_type=authorization_code&code=123456",
+      "contains": [
+        "code=***redacted***"
+      ],
+      "absent": [
+        "authorisation",
+        "123456"
+      ]
+    },
+    {
+      "name": "every other code parameter is blanked: one-time code=123456",
+      "method": "redact",
+      "literals": [],
+      "input": "one-time code=123456",
+      "contains": [
+        "code=***redacted***"
+      ],
+      "absent": [
+        "authorisation",
+        "123456"
+      ]
+    },
+    {
+      "name": "the exemption covers the code and nothing after it",
+      "method": "redact",
+      "literals": [],
+      "input": "https://login.example.test/error?code=90002&client_secret=SECRET-VALUE",
+      "absent": [
+        "SECRET-VALUE"
+      ]
+    },
+    {
+      "name": "an uploadUrl is blanked because it is itself a credential",
+      "method": "redact",
+      "literals": [],
+      "input": "{\"uploadUrl\":\"https://outlook.example.test/upload/AQMkAGY-capability\",\"expirationDateTime\":\"2026-08-17T12:00:00Z\"}",
+      "contains": [
+        "expirationDateTime"
+      ],
+      "absent": [
+        "AQMkAGY-capability"
+      ]
+    }
+  ],
+  "ghostOnly": [
+    {
+      "name": "a private key is blanked",
+      "method": "redact",
+      "literals": [],
+      "input": "key: -----BEGIN PRIVATE KEY-----\nTUlJQmFzZTY0\n-----END PRIVATE KEY----- done",
+      "equals": "key: ***redacted*** done"
+    },
+    {
+      "name": "a private key with escaped newlines is blanked",
+      "method": "redact",
+      "literals": [],
+      "input": "{\"key\":\"-----BEGIN RSA PRIVATE KEY-----\\nTUlJQmFzZTY0\\n-----END RSA PRIVATE KEY-----\\n\",\"ok\":1}",
+      "contains": [
+        "\"ok\":1"
+      ],
+      "absent": [
+        "TUlJQmFzZTY0"
+      ]
+    },
+    {
+      "name": "a private key cut short before its END line is blanked",
+      "method": "redact",
+      "literals": [],
+      "input": "-----BEGIN ENCRYPTED PRIVATE KEY-----\nTUlJQmFzZTY0",
+      "equals": "***redacted***"
+    },
+    {
+      "name": "an Authorization header is blanked: Basic",
+      "method": "redact",
+      "literals": [],
+      "input": "Authorization: Basic dXNlcjpwYXNz",
+      "absent": [
+        "dXNlcjpwYXNz"
+      ]
+    },
+    {
+      "name": "an Authorization header is blanked: Digest",
+      "method": "redact",
+      "literals": [],
+      "input": "Authorization: Digest dXNlcjpwYXNz",
+      "absent": [
+        "dXNlcjpwYXNz"
+      ]
+    },
+    {
+      "name": "an Authorization header is blanked: Negotiate",
+      "method": "redact",
+      "literals": [],
+      "input": "Authorization: Negotiate dXNlcjpwYXNz",
+      "absent": [
+        "dXNlcjpwYXNz"
+      ]
+    },
+    {
+      "name": "an Authorization header in JSON is blanked",
+      "method": "redact",
+      "literals": [],
+      "input": "{\"Authorization\":\"Basic dXNlcjpwYXNz\",\"ok\":1}",
+      "contains": [
+        "\"ok\":1"
+      ],
+      "absent": [
+        "dXNlcjpwYXNz"
+      ]
+    }
+  ]
+}
