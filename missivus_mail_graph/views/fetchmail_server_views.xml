@@ -35,20 +35,24 @@ SPDX-License-Identifier: LGPL-3.0-or-later
                     <field name="missivus_client_id" readonly="state != 'draft'"
                            required="server_type == 'missivus_graph'"
                            placeholder="00000000-0000-0000-0000-000000000000"/>
-                    <field name="missivus_client_secret" password="True" readonly="state != 'draft'"
-                           required="server_type == 'missivus_graph'"/>
+                    <field name="missivus_client_secret_set" invisible="1"/>
+                    <field name="missivus_client_secret_input" password="True" readonly="state != 'draft'"
+                           required="server_type == 'missivus_graph' and not missivus_client_secret_set"
+                           placeholder="Saved: type a new secret to replace it"/>
                     <field name="missivus_sender" readonly="state != 'draft'"
                            required="server_type == 'missivus_graph'"
                            placeholder="inbox@example.com"/>
                 </group>
-                <group string="Fetching" name="missivus_fetch"
+                <group string="Fetching from the Inbox" name="missivus_fetch"
                        invisible="server_type != 'missivus_graph'">
-                    <field name="missivus_folder" required="server_type == 'missivus_graph'"/>
                     <field name="missivus_post_process"/>
                     <field name="missivus_move_folder"
                            invisible="missivus_post_process != 'move'"
                            required="server_type == 'missivus_graph' and missivus_post_process == 'move'"/>
                     <field name="missivus_batch_cap"/>
+                    <field name="missivus_max_message_mb"/>
+                    <field name="missivus_spoof_check"/>
+                    <field name="missivus_quarantine_count" groups="base.group_system"/>
                 </group>
             </xpath>
         </field>

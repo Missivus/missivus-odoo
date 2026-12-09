@@ -6,13 +6,14 @@
         "Send and receive mail through Microsoft Graph with application permissions "
         "and shared mailboxes. No SMTP, no IMAP, no user login."
     ),
-    "version": "19.0.0.2.1",
+    "version": "0.3.0",
     "category": "Technical",
     "author": "Solvetus",
     "website": "https://missivus.com",
     "license": "LGPL-3",
     "depends": ["base", "mail"],
     "data": ["views/ir_mail_server_views.xml", "views/fetchmail_server_views.xml"],
+    "uninstall_hook": "uninstall_hook",
     "installable": True,
     "application": False,
 }

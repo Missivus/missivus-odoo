@@ -2,25 +2,31 @@
 # SPDX-License-Identifier: LGPL-3.0-or-later
 import logging
 import threading
+from email.message import EmailMessage
+from email.utils import formatdate, make_msgid
 
-from odoo import _, api, fields, models
+from odoo import api, fields, models, modules
 from odoo.addons.base.models.ir_mail_server import (
     MailDeliveryException,
     extract_rfc2822_addresses,
 )
+from odoo.exceptions import UserError
 
 from .. import graph_client
-from ..graph_client import PermanentDeliveryError, TransientDeliveryError
+from ..boundary import SERIES, log_failure, notification, send_failure_text
+from ..graph_client import TransientDeliveryError
 from .missivus_graph_mixin import MISSIVUS_GRAPH, REQUIRED_GRAPH_FIELDS
 
 _logger = logging.getLogger(__name__)
 _test_logger = logging.getLogger("odoo.tests")
 
-# Odoo's attachment-to-link threshold. Odoo estimates the pre-serialization size; the raw MIME
-# is base64-encoded once more for Graph's 4 MB request cap, so leave ~25 % headroom.
+# Odoo's attachment-to-link threshold for mail sent through Graph. Odoo estimates the size before
+# encoding; the raw MIME is base64-encoded once more for Graph's 4 MB request cap, so leave ~25 %
+# headroom. Applied through the context on every Odoo version (20 has no per-server size).
 GRAPH_MAX_EMAIL_MB = 2.5
+GRAPH_SIZE_CONTEXT = "missivus_graph_max_email_size"
 
-# The TransientDeliveryError raised by the last Graph send on this thread. mail.mail's
+# (Message-Id, retry_after) of the last transient Graph failure on this thread. mail.mail's
 # _postprocess_sent_message reads and clears it to re-queue the mail (see models/mail_mail.py).
 pending_transient = threading.local()
 
@@ -28,7 +34,7 @@ pending_transient = threading.local()
 class MissivusGraphSession:
     """Stand-in for the smtplib session Odoo threads through mail.mail.send() and send_email().
 
-    Carries the two attributes _prepare_email_message__ reads (from_filter, smtp_from) and the
+    Carries the two attributes the message preparation reads (from_filter, smtp_from) and the
     no-op teardown methods mail.mail calls.
     """
 
@@ -65,7 +71,7 @@ class IrMailServer(models.Model):
         if self - graph:
             super(IrMailServer, self - graph)._compute_smtp_authentication_info()
         for server in graph:
-            server.smtp_authentication_info = _(
+            server.smtp_authentication_info = self.env._(
                 "Send through Microsoft Graph with application permissions and a shared mailbox. "
                 "No SMTP host, no user login: the app registration authenticates with its client "
                 "secret and sends as the shared mailbox."
@@ -97,8 +103,8 @@ class IrMailServer(models.Model):
     def _missivus_graph_session(self, mail_server_id, smtp_from, allow_archived=False):
         """Return a MissivusGraphSession when the server handling `smtp_from` is a Graph server.
 
-        A forced server (mail_server_id) goes through the same checks core applies in
-        _connect__, so an archived Graph server refuses to send.
+        A forced server (mail_server_id) goes through the same checks core applies when
+        connecting, so an archived Graph server refuses to send.
         """
         if mail_server_id:
             server = self.sudo().browse(mail_server_id)
@@ -107,41 +113,62 @@ class IrMailServer(models.Model):
         if not server or server.smtp_authentication != MISSIVUS_GRAPH:
             return None
         if mail_server_id:
-            self._check_forced_mail_server(server, allow_archived, smtp_from)
+            if hasattr(self, "_check_forced_mail_server"):
+                self._check_forced_mail_server(server, allow_archived, smtp_from)
+            elif not allow_archived and not server.active:
+                raise UserError(
+                    self.env._(
+                        'The server "%s" cannot be used because it is archived.',
+                        server.display_name,
+                    )
+                )
         return MissivusGraphSession(server, smtp_from)
 
-    def _connect__(
-        self,
-        host=None,
-        port=None,
-        user=None,
-        password=None,
-        encryption=None,
-        smtp_from=None,
-        ssl_certificate=None,
-        ssl_private_key=None,
-        smtp_debug=False,
-        mail_server_id=None,
-        allow_archived=False,
-    ):
-        # Same precedence as core: an explicit mail_server_id wins over smtp_* arguments.
-        if mail_server_id or not host:
-            session = self._missivus_graph_session(mail_server_id, smtp_from, allow_archived)
-            if session:
-                return session
-        return super()._connect__(
-            host=host,
-            port=port,
-            user=user,
-            password=password,
-            encryption=encryption,
-            smtp_from=smtp_from,
-            ssl_certificate=ssl_certificate,
-            ssl_private_key=ssl_private_key,
-            smtp_debug=smtp_debug,
-            mail_server_id=mail_server_id,
-            allow_archived=allow_archived,
+    def _missivus_connect(self, args, kwargs):
+        names = (
+            "host",
+            "port",
+            "user",
+            "password",
+            "encryption",
+            "smtp_from",
+            "ssl_certificate",
+            "ssl_private_key",
+            "smtp_debug",
+            "mail_server_id",
+            "allow_archived",
         )
+        given = dict(zip(names, args, strict=False), **kwargs)
+        # Same precedence as core: an explicit mail_server_id wins over the host arguments.
+        if given.get("mail_server_id") or not given.get("host"):
+            return self._missivus_graph_session(
+                given.get("mail_server_id"), given.get("smtp_from"), given.get("allow_archived")
+            )
+        return None
+
+    if SERIES >= 19:
+
+        def _connect__(self, *args, **kwargs):
+            session = self._missivus_connect(args, kwargs)
+            return session or super()._connect__(*args, **kwargs)
+
+        def _missivus_prepare(self, message, session):
+            return self._prepare_email_message__(message, session)
+
+        def _missivus_disable_send(self):
+            return self._disable_send()
+
+    else:
+
+        def connect(self, *args, **kwargs):
+            session = self._missivus_connect(args, kwargs)
+            return session or super().connect(*args, **kwargs)
+
+        def _missivus_prepare(self, message, session):
+            return self._prepare_email_message(message, session)
+
+        def _missivus_disable_send(self):
+            return bool(modules.module.current_test)
 
     @api.model
     def send_email(
@@ -178,13 +205,16 @@ class IrMailServer(models.Model):
         )
 
     def _missivus_send_email(self, message, session):
+        """The outbound boundary. Whatever goes wrong in Graph, the caller gets one
+        MailDeliveryException whose only text is the generic message and a reference, with no
+        chained exception behind it; the log gets one line under that reference."""
         server = session.server
         pending_transient.error = None
         # Same preparation Odoo applies before SMTP: From rewrite per from_filter, To/Cc/Bcc
         # extraction, Bcc header removal, header cleanup.
-        _smtp_from, smtp_to_list, message = self._prepare_email_message__(message, session)
+        _smtp_from, smtp_to_list, message = self._missivus_prepare(message, session)
 
-        if self._disable_send():
+        if self._missivus_disable_send():
             _test_logger.debug("skip sending email in test mode")
             return message["Message-Id"]
 
@@ -198,60 +228,81 @@ class IrMailServer(models.Model):
         if hidden:
             message["Bcc"] = ", ".join(hidden)
 
+        error = None
         try:
             graph_client.send_raw_mime(
-                server.missivus_sender,
-                message.as_bytes(),
-                server.missivus_tenant_id,
-                server.missivus_client_id,
-                server.missivus_client_secret,
+                server.missivus_sender.strip(), message.as_bytes(), *server._missivus_creds()
             )
-        except TransientDeliveryError as exc:
-            exc.message_id = message["Message-Id"]
-            pending_transient.error = exc
-            _logger.info(
-                "Transient Graph failure for %s via '%s': %s", exc.message_id, server.name, exc
-            )
-            raise
-        except PermanentDeliveryError as exc:
-            msg = _(
-                "Mail delivery failed via Missivus — Microsoft Graph server '%(server)s'.\n"
-                "%(error)s",
-                server=server.name,
-                error=exc,
-            )
-            _logger.info(msg)
-            raise MailDeliveryException(_("Mail Delivery Failed"), msg) from exc
-        return message["Message-Id"]
+        except Exception as exc:  # noqa: BLE001 - nothing unfiltered may leave this method
+            error = exc
+        if error is None:
+            return message["Message-Id"]
+        reference = log_failure("sending", error)
+        if isinstance(error, TransientDeliveryError):
+            pending_transient.error = (message["Message-Id"], error.retry_after)
+        # Raised outside the except block: no __context__, so no traceback shows Microsoft's text.
+        raise MailDeliveryException(send_failure_text(self.env, reference)) from None
+
+    @api.model
+    def _get_max_email_size(self):
+        size = super()._get_max_email_size()
+        if self.env.context.get(GRAPH_SIZE_CONTEXT):
+            return min(size, GRAPH_MAX_EMAIL_MB) if size else GRAPH_MAX_EMAIL_MB
+        return size
 
     # ------------------------------------------------------------------
-    # Test Connection button
+    # The administrator's tests
     # ------------------------------------------------------------------
-    def test_smtp_connection(self, autodetect_max_email_size=False):
+    def test_smtp_connection(self, *args, **kwargs):
         graph = self.filtered(lambda s: s.smtp_authentication == MISSIVUS_GRAPH)
         others = self - graph
         result = None
         if others:
-            result = super(IrMailServer, others).test_smtp_connection(autodetect_max_email_size)
+            result = super(IrMailServer, others).test_smtp_connection(*args, **kwargs)
         if not graph:
             return result
-        graph._missivus_test_token()
-        if autodetect_max_email_size:
-            graph.sudo().write({"max_email_size": GRAPH_MAX_EMAIL_MB})
-            message = _(
-                "Email maximum size set to %(size)s MB: Microsoft Graph accepts sendMail requests "
-                "up to 4 MB, so larger attachments are sent as links.",
-                size=GRAPH_MAX_EMAIL_MB,
+        autodetect = bool(args[0] if args else kwargs.get("autodetect_max_email_size"))
+        for server in graph:
+            result = server._missivus_admin_test(
+                "testing the connection", server._missivus_token_test
             )
-        else:
-            message = self._missivus_token_ok_message()
-        return {
-            "type": "ir.actions.client",
-            "tag": "display_notification",
-            "params": {
-                "message": message,
-                "type": "success",
-                "sticky": False,
-                "next": {"type": "ir.actions.act_window_close"},
-            },
-        }
+            if result["params"]["type"] != "success":
+                return result
+            if autodetect and "max_email_size" in server._fields:
+                server.sudo().max_email_size = GRAPH_MAX_EMAIL_MB
+                result["params"]["message"] = self.env._(
+                    "Email maximum size set to %(size)s MB: Microsoft Graph accepts sendMail "
+                    "requests up to 4 MB, so larger attachments are sent as links.",
+                    size=GRAPH_MAX_EMAIL_MB,
+                )
+        return result
+
+    def action_missivus_send_test_email(self):
+        """Send a real email to the administrator's own address, straight through Graph."""
+        self.ensure_one()
+        self._missivus_require_admin()
+        recipient = self.env.user.email_normalized
+        if not recipient:
+            return notification(
+                self.env._("Your user has no email address to send the test to."), "warning"
+            )
+
+        def run():
+            sender = self.sudo().missivus_sender.strip()
+            message = EmailMessage()
+            message["From"] = sender
+            message["To"] = recipient
+            message["Subject"] = self.env._("Missivus test email")
+            message["Date"] = formatdate(localtime=True)
+            message["Message-Id"] = make_msgid(domain=sender.rpartition("@")[2])
+            message.set_content(
+                self.env._(
+                    "This test email was sent by Odoo through Microsoft Graph, from the shared "
+                    "mailbox %(sender)s.",
+                    sender=sender,
+                )
+            )
+            graph_client.send_raw_mime(sender, message.as_bytes(), *self._missivus_creds())
+            return self.env._("Test email sent to %s. Check that it arrived.", recipient)
+
+        return self._missivus_admin_test("sending a test email", run)
