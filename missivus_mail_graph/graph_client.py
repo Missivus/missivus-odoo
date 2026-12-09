@@ -54,6 +54,9 @@ TENANT_DOMAIN = re.compile(
 OAUTH_CODE = re.compile(r"[a-z_]{1,40}")
 GRAPH_CODE = re.compile(r"[A-Za-z_]{1,64}")
 AADSTS = re.compile(r"\b(AADSTS\d{4,10})\b")
+# check_ids' texts. The Odoo models translate them by these values.
+BAD_TENANT_ID = "The directory (tenant) ID is not a GUID or domain."
+BAD_CLIENT_ID = "The application (client) ID is not a GUID."
 
 # (tenant_id, client_id, sha256(secret)) -> (access_token, expires_at as time.time())
 _token_cache: dict[tuple[str, str, str], tuple[str, float]] = {}
@@ -120,11 +123,9 @@ def check_ids(tenant_id, client_id):
     if not isinstance(tenant_id, str) or not (
         GUID.fullmatch(tenant_id) or TENANT_DOMAIN.fullmatch(tenant_id)
     ):
-        raise TokenError(
-            "token request", detail="The directory (tenant) ID is not a GUID or domain."
-        )
+        raise TokenError("token request", detail=BAD_TENANT_ID)
     if not isinstance(client_id, str) or not GUID.fullmatch(client_id):
-        raise TokenError("token request", detail="The application (client) ID is not a GUID.")
+        raise TokenError("token request", detail=BAD_CLIENT_ID)
 
 
 def _retry_after(resp):

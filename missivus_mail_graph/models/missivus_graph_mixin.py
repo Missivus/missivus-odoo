@@ -24,11 +24,7 @@ from ..graph_client import GraphError
 MISSIVUS_GRAPH = "missivus_graph"
 EMAIL_SHAPE = re.compile(r"[^\s@]+@[^\s@]+\.[^\s@]+")
 # Checked on save. The secret is checked when it is used: the form writes it after the record.
-REQUIRED_GRAPH_FIELDS = (
-    ("missivus_tenant_id", "Directory (tenant) ID"),
-    ("missivus_client_id", "Application (client) ID"),
-    ("missivus_sender", "Shared mailbox"),
-)
+REQUIRED_GRAPH_FIELDS = ("missivus_tenant_id", "missivus_client_id", "missivus_sender")
 
 
 class MissivusGraphMixin(models.AbstractModel):
@@ -87,7 +83,11 @@ class MissivusGraphMixin(models.AbstractModel):
     def _missivus_check_config(self):
         """Validate the fields on records already known to be Graph-typed."""
         for record in self.sudo():
-            missing = [label for name, label in REQUIRED_GRAPH_FIELDS if not record[name]]
+            missing = [
+                record._fields[name]._description_string(self.env)
+                for name in REQUIRED_GRAPH_FIELDS
+                if not record[name]
+            ]
             if missing:
                 raise ValidationError(
                     self.env._("Missivus — Microsoft Graph needs: %s", ", ".join(missing))
@@ -97,7 +97,15 @@ class MissivusGraphMixin(models.AbstractModel):
                     record.missivus_tenant_id.strip(), record.missivus_client_id.strip()
                 )
             except GraphError as exc:
-                raise ValidationError(exc.detail) from None
+                translated = {
+                    graph_client.BAD_TENANT_ID: self.env._(
+                        "The directory (tenant) ID is not a GUID or domain."
+                    ),
+                    graph_client.BAD_CLIENT_ID: self.env._(
+                        "The application (client) ID is not a GUID."
+                    ),
+                }
+                raise ValidationError(translated.get(exc.detail, exc.detail)) from None
             mailbox = record.missivus_sender.strip()
             if not EMAIL_SHAPE.fullmatch(mailbox) or not email_normalize(mailbox):
                 raise ValidationError(

@@ -77,7 +77,7 @@ class IrMailServer(models.Model):
                 "secret and sends as the shared mailbox."
             )
 
-    @api.constrains("smtp_authentication", *(name for name, _label in REQUIRED_GRAPH_FIELDS))
+    @api.constrains("smtp_authentication", *REQUIRED_GRAPH_FIELDS)
     def _check_missivus_graph(self):
         self.filtered(lambda s: s.smtp_authentication == MISSIVUS_GRAPH)._missivus_check_config()
 

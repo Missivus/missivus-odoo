@@ -169,7 +169,7 @@ class FetchmailServer(models.Model):
         "missivus_move_folder",
         "missivus_batch_cap",
         "missivus_max_message_mb",
-        *(name for name, _label in REQUIRED_GRAPH_FIELDS),
+        *REQUIRED_GRAPH_FIELDS,
     )
     def _check_missivus_graph(self):
         graph = self.filtered(lambda s: s.server_type == MISSIVUS_GRAPH)
