@@ -226,6 +226,13 @@ administrator's test.
 Where Odoo shows its own message instead (for example "Unable to connect to SMTP Server" when
 inviting a user), the reference is only in the log.
 
+## Languages
+
+English, Portuguese (Portugal), French, Spanish and Italian. People see the generic message,
+field labels and buttons in their own Odoo language; the reference code stays the same in every
+language. The server log and the administrator's test detail (Microsoft's own answer) stay in
+English, so a log search for the reference always works.
+
 ## Inbound mail
 
 Odoo's mail gateway turns incoming mail into records and chatter replies: `sales@` creates leads,
@@ -417,8 +424,9 @@ tools/docker-test.sh 19          # unit tests on Odoo 18, 19 or 20
 tests/gate/run.sh 19             # the leak gate (below)
 tests/upgrade/run.sh 19 v0.2.1   # upgrade a 0.2.1 database and check the migration
 tools/pip-audit.sh 19            # known vulnerabilities in the HTTP stack, against a reviewed list
+tools/i18n-check.sh 19           # translations: exported .pot, 0 untranslated, every .po loads
 tools/lint.sh                    # ruff check and ruff format --check
-tools/build-release.sh 0.3.0     # the three packages, as the release builds them
+tools/build-release.sh 0.3.1     # the three packages, as the release builds them
 ```
 
 **The leak gate** starts Odoo next to a mock of Microsoft's two hosts, on a Docker network without
@@ -428,7 +436,8 @@ and a visitor, then searches every answer, the whole database, the filestore and
 log for the canaries. It passes only if they appear nowhere except the configured secret's own
 columns, Odoo's own "successfully sent" log line, and Odoo's own "Routing mail from" line
 (`odoo.addons.mail.models.mail_thread`, INFO) for mail sent straight to the mailbox; see
-[SECURITY.md](SECURITY.md). `MISSIVUS_TREE=<git ref>` runs it against another version.
+[SECURITY.md](SECURITY.md). `MISSIVUS_TREE=<git ref>` runs it against another version;
+`GATE_LANG=fr_FR` runs it with the users in French (or `pt_PT`, `es_ES`, `it_IT`).
 
 `docker-compose.dev.yml` is a throwaway local Odoo 19 with the repo mounted as an addons path.
 Never point it at production.

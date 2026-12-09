@@ -4,6 +4,36 @@ All notable changes to Missivus for Odoo. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [0.3.1] — 2026-12-09
+
+Translations. No change in behaviour.
+
+### Added
+
+- Portuguese (Portugal), French, Spanish and Italian, the four languages of the other Missivus
+  plugins: field labels and help, selection values, the form texts and buttons, notifications,
+  the administrator's test results, and the generic "The email could not be sent… (reference:
+  1a2b3c4d)" message, whose reference code stays the same in every language.
+  `i18n/missivus_mail_graph.pot` is Odoo 20's own export; one set of `.po` files serves Odoo 18,
+  19 and 20.
+- `tools/i18n-check.sh <series>`, also in CI: exports the `.pot` with Odoo's exporter, requires
+  0 untranslated and 0 fuzzy strings with identical placeholders, loads every `.po` with no
+  warning and reads each translation back from Odoo.
+- `GATE_LANG=fr_FR tests/gate/run.sh <series>` runs the leak gate with the users in another
+  language: every failure shown must carry the translated message and exactly one reference that
+  matches one log line.
+
+### Changed
+
+- The two ID errors and the field names in "Missivus — Microsoft Graph needs: …" are now
+  translated. English texts are unchanged.
+
+### Not translated, on purpose
+
+- The server log, so a search for the reference works whatever the user's language.
+- Microsoft's own answer in the administrator's test detail, and the incoming server's
+  deactivation notice, which Odoo core does not translate either.
+
 ## [0.3.0] — 2026-12-09
 
 Security release, and Odoo 18 and 20 support. Upgrade from 0.2.1 and earlier.
@@ -148,6 +178,7 @@ First release. The fifth Missivus platform, after
 - `from_filter` pinned to the sender mailbox on save so Odoo's standard routing picks the server.
 - Docker Compose dev environment, ruff + Odoo test suite in GitHub Actions.
 
+[0.3.1]: https://github.com/Missivus/missivus-odoo/releases/tag/v0.3.1
 [0.3.0]: https://github.com/Missivus/missivus-odoo/releases/tag/v0.3.0
 [0.2.1]: https://github.com/Missivus/missivus-odoo/releases/tag/v0.2.1
 [0.2.0]: https://github.com/Missivus/missivus-odoo/releases/tag/v0.2.0
