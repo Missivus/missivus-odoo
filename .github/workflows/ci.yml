@@ -68,6 +68,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: Odoo Apps store rules (manifest, icon, cover, description page)
+        run: tools/store-check.sh
       - name: Build the three packages as release.yml would
         run: |
           version="$(sed -n 's/^ *"version": "\(.*\)",$/\1/p' missivus_mail_graph/__manifest__.py)"
