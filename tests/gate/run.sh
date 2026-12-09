@@ -7,6 +7,7 @@
 # only dependency.
 #
 #     tests/gate/run.sh <18|19|20>
+#     GATE_LANG=fr_FR tests/gate/run.sh 19     # the same gate, with the users in French
 #
 # MISSIVUS_TREE picks the addon: a commit or tag (default HEAD), or "worktree" for uncommitted
 # files. GATE_EVIDENCE=<dir> keeps every captured response, the logs and the mock's journals.
@@ -22,7 +23,7 @@ ODOO_IMAGE="${!image_var:?no image for Odoo $series}"
 tree="${MISSIVUS_TREE:-HEAD}"
 
 GATE_WORK="$(mktemp -d "${RUNNER_TEMP:-${TMPDIR:-/tmp}}/missivus-gate.XXXXXX")"
-export GATE_WORK ODOO_IMAGE POSTGRES
+export GATE_WORK ODOO_IMAGE POSTGRES GATE_LANG="${GATE_LANG:-}"
 project="missivus-gate-$series-$$"
 compose() { docker compose -p "$project" -f "$repo_root/tests/gate/compose.yml" "$@"; }
 cleanup() {
@@ -59,7 +60,7 @@ cat > "$GATE_WORK/gate/gate.json" <<JSON
 JSON
 chmod -R a+rX "$GATE_WORK"
 
-echo "Missivus $( [ "$tree" = worktree ] && echo worktree || git -C "$repo_root" rev-parse --short "$tree^{commit}"), Odoo $series ($ODOO_IMAGE)"
+echo "Missivus $( [ "$tree" = worktree ] && echo worktree || git -C "$repo_root" rev-parse --short "$tree^{commit}"), Odoo $series ($ODOO_IMAGE)${GATE_LANG:+, users in $GATE_LANG}"
 compose up -d --quiet-pull odoo > "$GATE_WORK/up.log" 2>&1 || { cat "$GATE_WORK/up.log"; exit 2; }
 
 # Install, then wait for the server to answer. A failed install stops the Odoo container, so its

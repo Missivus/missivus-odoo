@@ -25,7 +25,7 @@ services:
   odoo:
     image: ${ODOO_IMAGE}
     entrypoint: [ sh, /gate/odoo.sh ]
-    environment: { REQUESTS_CA_BUNDLE: /shared/ca.pem }
+    environment: { REQUESTS_CA_BUNDLE: /shared/ca.pem, GATE_LANG: "${GATE_LANG:-}" }
     volumes: [ "${GATE_WORK}/gate:/gate:ro", "${GATE_WORK}/addons:/mnt/addons:ro", "shared:/shared" ]
     depends_on:
       db: { condition: service_healthy }

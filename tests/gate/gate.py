@@ -13,6 +13,11 @@ The pass rules are the brief's, with exactly three exceptions:
   - Odoo's own mail gateway line, logger odoo.addons.mail.models.mail_thread, level INFO, message
     starting "Routing mail from", names the mailbox when mail is sent straight to it.
 Any other line naming the mailbox fails.
+
+GATE_LANG=fr_FR (or pt_PT, es_ES, it_IT) runs the same gate with that language installed and set on
+the administrator, the internal, the portal and the Access Rights user. Every failure an internal
+user or the administrator is shown must then carry the addon's translated generic text, and still
+exactly one reference that matches exactly one log line. The log stays English.
 """
 
 import json
@@ -47,7 +52,10 @@ PRIVATE = {
     "correlation ID": GATE["correlation"],
     "Microsoft JSON": GATE["jsonkey"],
 }
-REFERENCE = re.compile(r"reference: ([0-9a-f]{8})")
+# The word is translated with the generic text; the log line always says "reference".
+REFERENCE = re.compile(
+    r"(?:reference|referência|référence|referencia|riferimento)\s*:\s*([0-9a-f]{8})"
+)
 MISSIVUS_LINE = r"^.*Missivus: .*\(reference: {}[;)].*$"
 # Exception 2: Odoo's own success line, "Mail (mail.mail) with ID ... from <sender> ... sent".
 SUCCESS_LINE = re.compile(r"Mail \(mail\.mail\) with ID .* successfully sent$")
@@ -56,6 +64,40 @@ ROUTING_LINE = re.compile(
     r"^\S+ \S+ \d+ INFO \S+ odoo\.addons\.mail\.models\.mail_thread: Routing mail from "
 )
 
+LANG = os.environ.get("GATE_LANG", "")
+
+
+def translations(lang):
+    """The addon's msgstr for the texts the localized gate looks for, from the addon's own .po."""
+    if not lang:
+        return {}
+    text = open(f"/mnt/addons/missivus_mail_graph/i18n/{lang.split('_')[0]}.po").read()
+    found = {}
+    for block in text.split("\n\n"):
+        parts = re.findall(r'^(msgid|msgstr) ((?:".*"\n?)+)', block, re.M)
+        strings = {k: "".join(re.findall(r'"(.*)"', v)).replace("\\n", "\n") for k, v in parts}
+        found[strings.get("msgid", "")] = strings.get("msgstr", "")
+    details = "An administrator can find the details in the Odoo server log (reference: %s)."
+    send = f"The email could not be sent. {details}"
+    fetch = f"Fetching email failed. {details}"
+    wrapper = "%(detail)s\n\n(reference: %(reference)s)"
+    for msgid in (send, fetch, wrapper):
+        # Checked before the gate starts counting: an English msgstr would pass every check below.
+        if not found.get(msgid) or found[msgid] == msgid:
+            print(f"GATE BROKE: {lang} has no translation of {msgid!r}")
+            sys.exit(2)
+    return {
+        # What precedes the reference code: the whole generic sentence, up to "%s".
+        "generic": [found[send].split("%s")[0], found[fetch].split("%s")[0]],
+        "english": [send.split("%s")[0], fetch.split("%s")[0]],
+        # "(référence : " in French: the line that introduces the admin test's reference.
+        "wrapper": found[wrapper].split("%(reference)s")[0].split("\n")[-1],
+    }
+
+
+TRANSLATED = translations(LANG)
+CLIENTS = []
+localized = 0  # checks that a text was in GATE_LANG
 failures = 0
 checks = 0
 shown = []  # (where, reference) pairs a user was shown
@@ -100,15 +142,32 @@ def one_log_line(reference, where, text):
     check(len(lines) == 1, f"{where}: reference {reference} has exactly one Missivus log line")
 
 
+def readable(text):
+    """The text as a person reads it: JSON answers escape every accented letter."""
+    try:
+        return json.dumps(json.loads(text), ensure_ascii=False)
+    except ValueError:
+        return text
+
+
 def surface(scenario, where, text, failed=False):
     """A surface anyone but the admin's connection test sees: no private value at all, and a
     failure shown must carry one reference that matches one log line."""
     save(scenario, where, text)
     clean(text, PRIVATE, f"{scenario} / {where}")
     if failed:
-        found = sorted(set(REFERENCE.findall(text)))
+        found = sorted(set(REFERENCE.findall(readable(text))))
         if check(len(found) == 1, f"{scenario} / {where}: one reference shown ({found})"):
             shown.append((f"{scenario} / {where}", found[0]))
+        if TRANSLATED and not where.startswith("visitor"):
+            global localized
+            localized += 1
+            plain = readable(text).replace("\\n", "\n")
+            check(
+                any(prefix in plain for prefix in TRANSLATED["generic"])
+                and not any(english in plain for english in TRANSLATED["english"]),
+                f"{scenario} / {where}: the generic text is in {LANG}, not in English",
+            )
 
 
 def admin_test(scenario, where, text, expect):
@@ -117,15 +176,23 @@ def admin_test(scenario, where, text, expect):
     clean(text, SECRETS, f"{scenario} / {where} (admin test)")
     for needle in expect:
         check(needle in text, f"{scenario} / {where} (admin test) shows {needle!r}")
-    found = sorted(set(REFERENCE.findall(text)))
+    found = sorted(set(REFERENCE.findall(readable(text))))
     if found:
         shown.append((f"{scenario} / {where}", found[0]))
+        if TRANSLATED:
+            global localized
+            localized += 1
+            check(
+                TRANSLATED["wrapper"] in readable(text),
+                f"{scenario} / {where} (admin test): the reference is introduced in {LANG}",
+            )
 
 
 class Client:
     def __init__(self, who):
         self.who = who
         self.http = requests.Session()
+        self.lang = ""  # set once GATE_LANG is installed
 
     def json(self, path, params=None):
         resp = self.http.post(
@@ -148,6 +215,9 @@ class Client:
             sys.exit(2)
 
     def call(self, model, method, *args, **kwargs):
+        if self.lang:
+            # As the web client does: every call carries the user's language in its context.
+            kwargs["context"] = {"lang": self.lang, **kwargs.get("context", {})}
         return self.json(
             f"/web/dataset/call_kw/{model}/{method}",
             {"model": model, "method": method, "args": list(args), "kwargs": kwargs},
@@ -234,6 +304,21 @@ def setup(admin):
             xmlid,
         )
         groups[xmlid] = rows[0]["res_id"]
+    if LANG:
+        lang_id = result(
+            admin.call("res.lang", "search", [("code", "=", LANG)], context={"active_test": False}),
+            "language",
+        )[0]
+        wizard = result(
+            admin.call("base.language.install", "create", {"lang_ids": [(6, 0, [lang_id])]}),
+            "language wizard",
+        )
+        result(admin.call("base.language.install", "lang_install", [wizard]), "language install")
+        admin.call("res.users", "write", [2], {"lang": LANG})
+        admin.login("admin", "admin")  # the session's language is read at login
+        for client in CLIENTS:
+            client.lang = LANG
+        print(f"  users and administrator in {LANG}")
     group_field = "group_ids" if SERIES >= 19 else "groups_id"
     users = {}
     for login, group_xmlids in (
@@ -251,6 +336,7 @@ def setup(admin):
                     "password": f"gate-{login}-pw",
                     "email": f"{login}@gate.test",
                     group_field: [(6, 0, [groups[x] for x in group_xmlids])],
+                    **({"lang": LANG} if LANG else {}),
                 },
                 context={"no_reset_password": True},
             ),
@@ -630,9 +716,8 @@ def logs():
 
 
 def main():
-    admin, internal, portal, access, visitor = (
-        Client(w) for w in ("admin", "internal", "portal", "access", "visitor")
-    )
+    CLIENTS.extend(Client(w) for w in ("admin", "internal", "portal", "access", "visitor"))
+    admin, internal, portal, access, visitor = CLIENTS
     ctx = setup(admin)
     internal.login("internal", "gate-internal-pw")
     portal.login("portal", "gate-portal-pw")
@@ -687,6 +772,8 @@ def main():
     for where, reference in shown:
         one_log_line(reference, where, text)
     print(f"  {len(shown)} references checked")
+    if LANG:
+        print(f"  {localized} failures shown checked for {LANG}")
 
     section("Redirects")
     check(journal("elsewhere") == "", "the second host received nothing")
