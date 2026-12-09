@@ -198,6 +198,10 @@ anything granted in Entra, which is why Part 2 matters. Exchange applies new ass
    as `"Sender Name via Company" <noreply@example.com>`, which Graph accepts because that is the
    mailbox the app is allowed to use. Mail whose From does not match would otherwise be rejected
    by Graph with `ErrorSendAsDenied`.
+   On the same alias domain, set *Catchall Alias* to an address that reaches a real mailbox,
+   such as an extra address on the shared mailbox (`catchall@example.com`), or customer replies
+   will bounce: Odoo puts it in the Reply-To of notifications about records without their own
+   alias.
 6. **Send a real notification.** Post a chatter message that notifies a follower, then check
    Technical → Email → **Emails**: the record should be *Sent*.
 

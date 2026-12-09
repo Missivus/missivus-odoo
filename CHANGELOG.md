@@ -67,7 +67,8 @@ Security release, and Odoo 18 and 20 support. Upgrade from 0.2.1 and earlier.
 - `Retry-After` is capped at one hour.
 - README: Exchange Online RBAC for Applications replaces the Application Access Policy steps,
   which Microsoft has superseded; `Mail.ReadWrite` only for inbound; never run production at
-  debug log level.
+  debug log level; set the alias domain's catchall to an address that reaches a real mailbox,
+  or replies to notifications bounce.
 - Manifest version `0.3.0` in git; each package is stamped `<odoo>.0.0.3.0`.
 
 ### Development
