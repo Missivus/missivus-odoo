@@ -75,7 +75,8 @@ Security release, and Odoo 18 and 20 support. Upgrade from 0.2.1 and earlier.
 
 - Leak gate (`tests/gate/`): Odoo, PostgreSQL and a TLS mock of Microsoft's hosts on a Docker
   network without internet, every role and surface, canaries searched in answers, database,
-  filestore and debug log. It fails on 0.2.1 and on planted leaks.
+  filestore and debug log. It fails on 0.2.1 and on planted leaks. Three exceptions, listed in
+  SECURITY.md; a scenario mails the shared mailbox directly to exercise the third.
 - Unit tests and upgrade test (`tests/upgrade/`) on Odoo 18, 19 and 20, all in Docker with images
   pinned by digest (`tools/images.env`).
 - `tools/pip-audit.sh`: CI fails on any advisory in the HTTP stack that is not in the reviewed

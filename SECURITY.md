@@ -31,12 +31,23 @@ both and removes the stored texts when it is installed over them. See
 
 Every release is checked by the leak gate in `tests/gate/`, on Odoo 18, 19 and 20. It passes only
 if canary values Microsoft's mock answers with appear nowhere a person, the log or the database
-could show them.
+could show them, with exactly three exceptions:
+
+1. The configured secret is in its two database columns.
+2. Odoo's own "successfully sent" log line names the sender mailbox.
+3. Odoo's own mail gateway line names the mailbox when mail is sent straight to it: logger
+   `odoo.addons.mail.models.mail_thread`, level INFO, message starting "Routing mail from". Odoo
+   logs it the same way with IMAP.
+
+Any other log line naming the mailbox fails the gate.
 
 ## What Missivus cannot promise
 
 - At `--log-level=debug` Odoo itself logs the arguments of every RPC call, including secrets typed
   into forms. Never run production at debug level.
+- At the default INFO level Odoo's own lines name the mailbox: the "successfully sent" line, and
+  the mail gateway's "Routing mail from ... to ..." line for mail sent straight to the mailbox.
+  The server log is for administrators.
 - The client secret is stored in plain text in the database, like Odoo's SMTP password. Protect
   database backups accordingly.
 - Missivus uses the `requests` and `urllib3` your Odoo installation provides. The advisories that

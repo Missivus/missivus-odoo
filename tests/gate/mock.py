@@ -38,6 +38,20 @@ INBOUND = (
     b"Hello from the gate.\r\n"
 )
 
+# "ok-direct" serves one message sent straight to the shared mailbox, not to an alias, so Odoo's
+# mail gateway logs its "Routing mail from ... to <mailbox>" line (the gate's exception 3).
+INBOUND_DIRECT = (
+    "From: Visitor <visitor@outside.test>\r\n"
+    f"To: <{GATE['mailbox']}>\r\n"
+    "Subject: Gate inbound, straight to the mailbox\r\n"
+    "Message-Id: <gate-direct-1@outside.test>\r\n"
+    "Date: Wed, 09 Dec 2026 10:05:00 +0000\r\n"
+    "MIME-Version: 1.0\r\n"
+    "Content-Type: text/plain; charset=utf-8\r\n"
+    "\r\n"
+    "Hello, mailbox.\r\n"
+).encode()
+
 
 def scenario():
     try:
@@ -125,10 +139,11 @@ def answer(method, host, path, body):
     # Success answers.
     if route.endswith("/sendMail"):
         return 202, {}, b""
+    direct = name == "ok-direct"
     if "/mailFolders/" in route and route.endswith("/messages"):
-        return as_json(200, {"value": [{"id": "GATE-MSG-1"}]})
+        return as_json(200, {"value": [{"id": "GATE-MSG-2" if direct else "GATE-MSG-1"}]})
     if route.endswith("/$value"):
-        return 200, {"Content-Type": "message/rfc822"}, INBOUND
+        return 200, {"Content-Type": "message/rfc822"}, INBOUND_DIRECT if direct else INBOUND
     if route.endswith("/move"):
         return as_json(201, {"id": "GATE-MSG-MOVED"})
     if method == "PATCH":

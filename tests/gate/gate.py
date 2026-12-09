@@ -7,9 +7,12 @@ user, an internal user, an Access Rights administrator and a Settings administra
 for the canaries everywhere they could have ended up: every response, the database, the
 filestore and the log. Exit 0 = passed, 1 = failed, 2 = the rig itself broke.
 
-The pass rules are the brief's, with exactly two exceptions:
+The pass rules are the brief's, with exactly three exceptions:
   - the configured secret may exist in its two database columns;
-  - Odoo's own "successfully sent" log line names the sender mailbox.
+  - Odoo's own "successfully sent" log line names the sender mailbox;
+  - Odoo's own mail gateway line, logger odoo.addons.mail.models.mail_thread, level INFO, message
+    starting "Routing mail from", names the mailbox when mail is sent straight to it.
+Any other line naming the mailbox fails.
 """
 
 import json
@@ -48,6 +51,10 @@ REFERENCE = re.compile(r"reference: ([0-9a-f]{8})")
 MISSIVUS_LINE = r"^.*Missivus: .*\(reference: {}[;)].*$"
 # Exception 2: Odoo's own success line, "Mail (mail.mail) with ID ... from <sender> ... sent".
 SUCCESS_LINE = re.compile(r"Mail \(mail\.mail\) with ID .* successfully sent$")
+# Exception 3: Odoo's mail gateway, "<date> <time> <pid> INFO <db> <logger>: Routing mail from ...".
+ROUTING_LINE = re.compile(
+    r"^\S+ \S+ \d+ INFO \S+ odoo\.addons\.mail\.models\.mail_thread: Routing mail from "
+)
 
 failures = 0
 checks = 0
@@ -616,6 +623,8 @@ def logs():
                     continue
                 if name == "sender mailbox" and SUCCESS_LINE.search(line.rstrip()):
                     continue  # exception 2
+                if name == "sender mailbox" and ROUTING_LINE.search(line):
+                    continue  # exception 3
                 check(False, f"{name} in {os.path.basename(path)}:{number}: {line.strip()[:200]}")
     print(f"  {sum(1 for _ in open('/shared/odoo.log', errors='replace'))} lines read")
 
@@ -649,6 +658,24 @@ def main():
     check("sendMail" in journal(), "ok: the mock received a sendMail")
     admin.json("/gate/admin/fetch")
     check("/$value" in journal(), "ok: the mock served a message")
+
+    section("ok-direct: a message sent straight to the shared mailbox, not to an alias")
+    set_scenario("ok-direct", admin)
+    admin.json("/gate/admin/fetch")
+    check("/GATE-MSG-2/$value" in journal(), "ok-direct: the mock served the message")
+    found = result(
+        admin.call(
+            "mail.message", "search_count", [("message_id", "=", "<gate-direct-1@outside.test>")]
+        ),
+        "the direct message",
+    )
+    check(found == 1, "ok-direct: Odoo imported the message")
+    routed = [
+        line
+        for line in log_text().splitlines()
+        if ROUTING_LINE.search(line) and MAILBOX_LOCAL.lower() in line.lower()
+    ]
+    check(bool(routed), "ok-direct: Odoo logged its routing line naming the mailbox (exception 3)")
 
     for name in FAILS:
         run_scenario(name, ctx, admin, internal, portal, access, visitor)

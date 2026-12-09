@@ -426,8 +426,9 @@ internet. The mock answers with errors that quote canary values (the secret, the
 a body text). The gate drives every surface as an administrator, an internal user, a portal user
 and a visitor, then searches every answer, the whole database, the filestore and the debug-level
 log for the canaries. It passes only if they appear nowhere except the configured secret's own
-columns and Odoo's own "successfully sent" log line. `MISSIVUS_TREE=<git ref>` runs it against
-another version.
+columns, Odoo's own "successfully sent" log line, and Odoo's own "Routing mail from" line
+(`odoo.addons.mail.models.mail_thread`, INFO) for mail sent straight to the mailbox; see
+[SECURITY.md](SECURITY.md). `MISSIVUS_TREE=<git ref>` runs it against another version.
 
 `docker-compose.dev.yml` is a throwaway local Odoo 19 with the repo mounted as an addons path.
 Never point it at production.
