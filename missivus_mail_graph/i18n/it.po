@@ -32,7 +32,8 @@ msgstr ""
 #. odoo-python
 #: code:addons/missivus_mail_graph/models/missivus_graph_mixin.py:0
 msgid "'%s' is not a valid email address for the shared mailbox."
-msgstr "«%s» non è un indirizzo e-mail valido per la casella condivisa."
+msgstr ""
+"«%s» non è un indirizzo e-mail valido per la cassetta postale condivisa."
 
 #. module: missivus_mail_graph
 #. odoo-python
@@ -48,7 +49,7 @@ msgid ""
 "noreply@example.com. Saved as the FROM Filtering value so Odoo routes "
 "matching mail through this server."
 msgstr ""
-"Indirizzo della casella condivisa da cui l’app può inviare, ad es. "
+"Indirizzo della cassetta postale condivisa da cui l’app può inviare, ad es. "
 "noreply@example.com. Salvato come valore del Filtro mittente, così Odoo "
 "instrada la posta corrispondente attraverso questo server."
 
@@ -58,8 +59,9 @@ msgid ""
 "Address of the shared mailbox whose Inbox is fetched, e.g. "
 "inbox@example.com. The app needs Mail.ReadWrite on it."
 msgstr ""
-"Indirizzo della casella condivisa di cui si preleva la Posta in arrivo, ad "
-"es. inbox@example.com. L’app ha bisogno di Mail.ReadWrite su questa casella."
+"Indirizzo della cassetta postale condivisa di cui si preleva la Posta in "
+"arrivo, ad es. inbox@example.com. L’app ha bisogno di Mail.ReadWrite su "
+"questa cassetta postale."
 
 #. module: missivus_mail_graph
 #: model:ir.model.fields,field_description:missivus_mail_graph.field_fetchmail_server__missivus_post_process
@@ -123,9 +125,9 @@ msgid ""
 "Display name of a folder at the top of the mailbox; created if it does not "
 "exist. Not the Inbox, Sent Items, Drafts or Outbox."
 msgstr ""
-"Nome visualizzato di una cartella al primo livello della casella; viene "
-"creata se non esiste. Non la Posta in arrivo, la Posta inviata, le Bozze o "
-"la Posta in uscita."
+"Nome visualizzato di una cartella al primo livello della cassetta postale; "
+"viene creata se non esiste. Non la Posta in arrivo, la Posta inviata, le "
+"Bozze o la Posta in uscita."
 
 #. module: missivus_mail_graph
 #. odoo-python
@@ -146,10 +148,10 @@ msgid ""
 "with application permissions. No IMAP host, no user login: the app "
 "registration authenticates with its client secret."
 msgstr ""
-"Preleva la posta non letta dalla Posta in arrivo di una casella condivisa "
-"tramite Microsoft Graph, con autorizzazioni dell’applicazione. Niente "
-"server IMAP e nessun accesso utente: la registrazione dell’app si autentica "
-"con il suo segreto client."
+"Preleva la posta non letta dalla Posta in arrivo di una cassetta postale "
+"condivisa tramite Microsoft Graph, con autorizzazioni dell’applicazione. "
+"Niente server IMAP e nessun accesso utente: la registrazione dell’app si "
+"autentica con il suo segreto client."
 
 #. module: missivus_mail_graph
 #. odoo-python
@@ -206,9 +208,9 @@ msgid ""
 "pass) goes to quarantine instead of being posted as that user."
 msgstr ""
 "La posta il cui From è un utente interno di Odoo, ma che non ha superato "
-"l’autenticazione del mittente di Microsoft (compauth=fail, o dmarc=fail "
-"senza superare l’autenticazione composita), finisce in quarantena invece di "
-"essere pubblicata a nome di quell’utente."
+"l’autenticazione della posta elettronica di Microsoft (compauth=fail, o "
+"dmarc=fail senza superare l’autenticazione composita), finisce in "
+"quarantena invece di essere pubblicata a nome di quell’utente."
 
 #. module: missivus_mail_graph
 #: model:ir.model.fields.selection,name:missivus_mail_graph.selection__fetchmail_server__missivus_post_process__mark_read
@@ -342,8 +344,8 @@ msgid ""
 "and shared mailboxes. No SMTP, no IMAP, no user login."
 msgstr ""
 "Invia e ricevi posta tramite Microsoft Graph, con autorizzazioni "
-"dell’applicazione e caselle condivise. Niente SMTP, niente IMAP e nessun "
-"accesso utente."
+"dell’applicazione e cassette postali condivise. Niente SMTP, niente IMAP e "
+"nessun accesso utente."
 
 #. module: missivus_mail_graph
 #: model_terms:ir.ui.view,arch_db:missivus_mail_graph.ir_mail_server_view_form_missivus
@@ -359,9 +361,9 @@ msgid ""
 "with its client secret and sends as the shared mailbox."
 msgstr ""
 "Invia tramite Microsoft Graph, con autorizzazioni dell’applicazione e una "
-"casella condivisa. Niente server SMTP e nessun accesso utente: la "
+"cassetta postale condivisa. Niente server SMTP e nessun accesso utente: la "
 "registrazione dell’app si autentica con il suo segreto client e invia come "
-"la casella condivisa."
+"la cassetta postale condivisa."
 
 #. module: missivus_mail_graph
 #: model:ir.model.fields,field_description:missivus_mail_graph.field_fetchmail_server__server_type
@@ -373,7 +375,7 @@ msgstr "Tipo server"
 #: model:ir.model.fields,field_description:missivus_mail_graph.field_ir_mail_server__missivus_sender
 #: model:ir.model.fields,field_description:missivus_mail_graph.field_missivus_graph_mixin__missivus_sender
 msgid "Shared mailbox"
-msgstr "Casella condivisa"
+msgstr "Cassetta postale condivisa"
 
 #. module: missivus_mail_graph
 #. odoo-python
@@ -424,7 +426,7 @@ msgid ""
 "mailbox %(sender)s."
 msgstr ""
 "Questa e-mail di prova è stata inviata da Odoo tramite Microsoft Graph, "
-"dalla casella condivisa %(sender)s."
+"dalla cassetta postale condivisa %(sender)s."
 
 #. module: missivus_mail_graph
 #. odoo-python
@@ -433,8 +435,8 @@ msgid ""
 "Token acquired and the shared mailbox's Inbox opened. The server is "
 "confirmed."
 msgstr ""
-"Token ottenuto e Posta in arrivo della casella condivisa aperta. Il server "
-"è confermato."
+"Token ottenuto e Posta in arrivo della cassetta postale condivisa aperta. "
+"Il server è confermato."
 
 #. module: missivus_mail_graph
 #. odoo-python
@@ -444,8 +446,8 @@ msgid ""
 "permissions are right is only proven by a real send: use Send test email."
 msgstr ""
 "Token ottenuto da Microsoft Entra. Solo un invio reale dimostra che la "
-"casella condivisa e le sue autorizzazioni sono corrette: usa «Invia e-mail "
-"di prova»."
+"cassetta postale condivisa e le sue autorizzazioni sono corrette: usa "
+"«Invia e-mail di prova»."
 
 #. module: missivus_mail_graph
 #: model:ir.model.fields,help:missivus_mail_graph.field_mail_mail__missivus_retry_count

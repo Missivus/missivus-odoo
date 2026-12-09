@@ -206,7 +206,7 @@ msgid ""
 "pass) goes to quarantine instead of being posted as that user."
 msgstr ""
 "O email cujo From é um utilizador interno do Odoo, mas que falhou a "
-"autenticação do remetente da Microsoft (compauth=fail, ou dmarc=fail sem "
+"autenticação de e-mail da Microsoft (compauth=fail, ou dmarc=fail sem "
 "passar na autenticação composta), vai para a quarentena em vez de ser "
 "publicado em nome desse utilizador."
 

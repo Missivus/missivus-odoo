@@ -43,7 +43,7 @@ class TestTranslations(TransactionCase):
             self.graph_server(missivus_tenant_id=False, missivus_sender=False)
         self.assertEqual(
             str(caught.exception),
-            "Missivus — Microsoft Graph nécessite : ID de l’annuaire (locataire), "
+            "Missivus — Microsoft Graph nécessite : ID d’annuaire (locataire), "
             "Boîte aux lettres partagée",
         )
 
@@ -51,7 +51,7 @@ class TestTranslations(TransactionCase):
         with self.assertRaises(ValidationError) as caught:
             self.graph_server(missivus_tenant_id="not a tenant")
         self.assertEqual(
-            str(caught.exception), "L’ID de l’annuaire (locataire) n’est ni un GUID ni un domaine."
+            str(caught.exception), "L’ID d’annuaire (locataire) n’est ni un GUID ni un domaine."
         )
         with self.assertRaises(ValidationError) as caught:
             self.graph_server(missivus_client_id="not-a-guid")

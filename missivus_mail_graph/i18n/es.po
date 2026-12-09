@@ -70,7 +70,7 @@ msgstr "Después del procesamiento"
 #: model:ir.model.fields,field_description:missivus_mail_graph.field_ir_mail_server__missivus_client_id
 #: model:ir.model.fields,field_description:missivus_mail_graph.field_missivus_graph_mixin__missivus_client_id
 msgid "Application (client) ID"
-msgstr "ID de aplicación (cliente)"
+msgstr "Identificador de aplicación (cliente)"
 
 #. module: missivus_mail_graph
 #: model:ir.model.fields,help:missivus_mail_graph.field_fetchmail_server__missivus_post_process
@@ -106,7 +106,7 @@ msgstr "Secreto de cliente (guardado)"
 #: model:ir.model.fields,field_description:missivus_mail_graph.field_ir_mail_server__missivus_tenant_id
 #: model:ir.model.fields,field_description:missivus_mail_graph.field_missivus_graph_mixin__missivus_tenant_id
 msgid "Directory (tenant) ID"
-msgstr "ID del directorio (inquilino)"
+msgstr "Identificador de directorio (inquilino)"
 
 #. module: missivus_mail_graph
 #: model:ir.model.fields,field_description:missivus_mail_graph.field_fetchmail_server__display_name
@@ -205,9 +205,9 @@ msgid ""
 "pass) goes to quarantine instead of being posted as that user."
 msgstr ""
 "El correo cuyo From es un usuario interno de Odoo, pero que no superó la "
-"autenticación del remitente de Microsoft (compauth=fail, o dmarc=fail sin "
-"superar la autenticación compuesta), va a cuarentena en lugar de publicarse "
-"en nombre de ese usuario."
+"autenticación de correo electrónico de Microsoft (compauth=fail, o "
+"dmarc=fail sin superar la autenticación compuesta), va a cuarentena en "
+"lugar de publicarse en nombre de ese usuario."
 
 #. module: missivus_mail_graph
 #: model:ir.model.fields.selection,name:missivus_mail_graph.selection__fetchmail_server__missivus_post_process__mark_read
@@ -384,13 +384,14 @@ msgstr "Correo de prueba enviado a %s. Compruebe que ha llegado."
 #. odoo-python
 #: code:addons/missivus_mail_graph/models/missivus_graph_mixin.py:0
 msgid "The application (client) ID is not a GUID."
-msgstr "El ID de aplicación (cliente) no es un GUID."
+msgstr "El identificador de aplicación (cliente) no es un GUID."
 
 #. module: missivus_mail_graph
 #. odoo-python
 #: code:addons/missivus_mail_graph/models/missivus_graph_mixin.py:0
 msgid "The directory (tenant) ID is not a GUID or domain."
-msgstr "El ID del directorio (inquilino) no es un GUID ni un dominio."
+msgstr ""
+"El identificador de directorio (inquilino) no es un GUID ni un dominio."
 
 #. module: missivus_mail_graph
 #. odoo-python
