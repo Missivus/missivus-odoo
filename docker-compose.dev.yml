@@ -17,7 +17,7 @@ services:
       - db-data:/var/lib/postgresql/data
 
   odoo:
-    image: odoo:19
+    image: ${ODOO_IMAGE:-odoo:19}  # e.g. ODOO_IMAGE=odoo:18 docker compose -f docker-compose.dev.yml up -d
     depends_on:
       - db
     ports:

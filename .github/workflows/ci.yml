@@ -1,10 +1,13 @@
 # SPDX-FileCopyrightText: 2026 Solvetus
 # SPDX-License-Identifier: LGPL-3.0-or-later
+#
+# Every check runs in Docker, with the images pinned by digest in tools/images.env; the same
+# scripts run on a laptop. GitHub-owned actions only, pinned by commit.
 name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, "release/**"]
   pull_request:
 
 permissions:
@@ -14,32 +17,57 @@ jobs:
   lint:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      # ruff from PyPI via pipx, not a third-party action. The version is pinned on purpose: bump it deliberately.
-      - run: pipx run ruff==0.17.6 check .
-      - run: pipx run ruff==0.17.6 format --check .
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: ruff check and ruff format --check
+        run: tools/lint.sh
 
-  test:
+  odoo:
+    name: Odoo ${{ matrix.series }}
     runs-on: ubuntu-latest
-    container:
-      image: odoo:19
-      options: --user root
-    services:
-      db:
-        image: postgres:17
-        env:
-          POSTGRES_USER: odoo
-          POSTGRES_PASSWORD: odoo
-          POSTGRES_DB: postgres
-        options: >-
-          --health-cmd pg_isready
-          --health-interval 5s
-          --health-timeout 5s
-          --health-retries 20
+    strategy:
+      fail-fast: false
+      matrix:
+        series: ["18", "19", "20"]
     steps:
-      - uses: actions/checkout@v4
-      - name: Run Odoo test suite for missivus_mail_graph
-        run: sh tools/run-tests.sh
-        env:
-          ADDONS_DIR: ${{ github.workspace }}
-          DB_HOST: db
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Unit tests
+        run: tools/docker-test.sh "${{ matrix.series }}"
+      - name: Leak gate (Graph mock on a network without internet)
+        run: MISSIVUS_TREE=HEAD GATE_EVIDENCE="$RUNNER_TEMP/gate" tests/gate/run.sh "${{ matrix.series }}"
+      - name: pip-audit (fails on any unreviewed advisory in the HTTP stack)
+        run: tools/pip-audit.sh "${{ matrix.series }}"
+      - name: Keep the gate's evidence when it fails
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: gate-evidence-odoo-${{ matrix.series }}
+          path: ${{ runner.temp }}/gate
+          if-no-files-found: ignore
+          retention-days: 7
+
+  upgrade:
+    name: Upgrade from 0.2.1 (Odoo 19, the only series 0.2.1 installs on)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Install v0.2.1, store its error texts, upgrade, check the scrub
+        run: MISSIVUS_TREE=HEAD tests/upgrade/run.sh 19 v0.2.1
+
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build the three packages as release.yml would
+        run: |
+          version="$(sed -n 's/^ *"version": "\(.*\)",$/\1/p' missivus_mail_graph/__manifest__.py)"
+          tools/build-release.sh "$version"
+          sha256sum dist/*.zip

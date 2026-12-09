@@ -1,0 +1,52 @@
+{
+  "_comment": [
+    "Advisories pip-audit reports for the HTTP stack Missivus uses (requests and what it imports), in the official Odoo images pinned in tools/images.env.",
+    "pip-audit matches upstream version numbers; Ubuntu backports fixes without changing them. Each entry was checked against the Ubuntu package changelog in the image or the Ubuntu CVE tracker on 2026-12-09.",
+    "The review holds for the exact Ubuntu package versions in 'reviewed_packages'. tools/pip-audit.sh fails when a version differs (a new image digest) or an advisory is not listed here: review it, then update this file."
+  ],
+  "reviewed_packages": {
+    "python3-requests": "2.31.0+dfsg-1ubuntu1.2",
+    "python3-urllib3": "2.0.7-1ubuntu0.8",
+    "python3-idna": "3.6-2ubuntu0.2",
+    "python3-certifi": "2023.11.17-1",
+    "python3-chardet": "5.2.0+dfsg-1",
+    "ca-certificates": "20261130ubuntu0.24.04.1"
+  },
+  "advisories": {
+    "CVE-2024-47081": {"package": "requests", "verdict": "fixed", "reference": "python3-requests 2.31.0+dfsg-1ubuntu1.1 changelog (noble-security)"},
+    "CVE-2026-25645": {"package": "requests", "verdict": "fixed", "reference": "python3-requests 2.31.0+dfsg-1ubuntu1.2 changelog (noble-security)"},
+    "CVE-2024-35195": {
+      "package": "requests",
+      "verdict": "not applicable",
+      "reference": "https://ubuntu.com/security/CVE-2024-35195 (noble: Ignored, the fix broke other applications)",
+      "why": "Only affects a Session whose first request to a host ran with verify=False. Missivus never turns certificate verification off and uses no Session."
+    },
+    "CVE-2024-37891": {"package": "urllib3", "verdict": "fixed", "reference": "python3-urllib3 2.0.7-1ubuntu0.1 changelog (noble-security)"},
+    "CVE-2025-50181": {"package": "urllib3", "verdict": "fixed", "reference": "python3-urllib3 2.0.7-1ubuntu0.2 changelog (noble-security)"},
+    "CVE-2025-66418": {"package": "urllib3", "verdict": "fixed", "reference": "python3-urllib3 2.0.7-1ubuntu0.3 changelog (noble-security)"},
+    "CVE-2025-66471": {"package": "urllib3", "verdict": "fixed", "reference": "python3-urllib3 2.0.7-1ubuntu0.3 to 0.6 changelogs (noble-security)"},
+    "CVE-2026-21441": {"package": "urllib3", "verdict": "fixed", "reference": "python3-urllib3 2.0.7-1ubuntu0.4 changelog (noble-security)"},
+    "CVE-2026-44431": {"package": "urllib3", "verdict": "fixed", "reference": "python3-urllib3 2.0.7-1ubuntu0.7 changelog (noble-security)"},
+    "CVE-2026-97689": {"package": "urllib3", "verdict": "fixed", "reference": "python3-urllib3 2.0.7-1ubuntu0.8 changelog (noble-security)"},
+    "CVE-2026-97687": {
+      "package": "urllib3",
+      "verdict": "not applicable without an HTTPS proxy",
+      "reference": "https://ubuntu.com/security/CVE-2026-97687 (noble: Ignored, changes too intrusive)",
+      "why": "Only affects connections made through an HTTPS proxy (an https:// HTTPS_PROXY). Missivus sets no proxy; requests honours the environment's, so the README tells operators who route Odoo through an HTTPS proxy."
+    },
+    "CVE-2024-3651": {"package": "idna", "verdict": "fixed", "reference": "python3-idna 3.6-2ubuntu0.1 changelog (noble-security)"},
+    "CVE-2026-45409": {"package": "idna", "verdict": "fixed", "reference": "python3-idna 3.6-2ubuntu0.2 changelog (noble-security)"},
+    "CVE-2024-39689": {
+      "package": "certifi",
+      "verdict": "not affected",
+      "reference": "https://ubuntu.com/security/CVE-2024-39689 (noble: Not affected; Debian's certifi returns the system CA store)",
+      "why": "certifi.where() in the image is /etc/ssl/certs/ca-certificates.crt; the bundled root list is not used."
+    },
+    "GHSA-6q48-6c7w-9gw2": {
+      "package": "certifi",
+      "verdict": "not affected",
+      "reference": "https://github.com/advisories/GHSA-6q48-6c7w-9gw2 (bundled emSign ECC Root CA - G3)",
+      "why": "Debian's certifi returns the system CA store, and ca-certificates 20261130ubuntu0.24.04.1 in the image holds no emSign root."
+    }
+  }
+}
