@@ -33,7 +33,7 @@ msgstr ""
 #: code:addons/missivus_mail_graph/models/missivus_graph_mixin.py:0
 msgid "'%s' is not a valid email address for the shared mailbox."
 msgstr ""
-"«%s» não é um endereço de email válido para a caixa de correio partilhada."
+"«%s» não é um endereço de e-mail válido para a caixa de correio partilhada."
 
 #. module: missivus_mail_graph
 #. odoo-python
@@ -50,7 +50,7 @@ msgid ""
 msgstr ""
 "Endereço da caixa de correio partilhada como a qual a aplicação pode "
 "enviar, p. ex. noreply@example.com. Guardado como valor do Filtro DE, para "
-"que o Odoo encaminhe o email correspondente por este servidor."
+"que o Odoo encaminhe o e-mail correspondente por este servidor."
 
 #. module: missivus_mail_graph
 #: model:ir.model.fields,help:missivus_mail_graph.field_fetchmail_server__missivus_sender
@@ -134,9 +134,9 @@ msgid ""
 "Email maximum size set to %(size)s MB: Microsoft Graph accepts sendMail "
 "requests up to 4 MB, so larger attachments are sent as links."
 msgstr ""
-"Tamanho máximo do email definido para %(size)s MB: o Microsoft Graph aceita "
-"pedidos sendMail até 4 MB, por isso os anexos maiores são enviados como "
-"ligações."
+"Tamanho máximo do e-mail definido para %(size)s MB: o Microsoft Graph "
+"aceita pedidos sendMail até 4 MB, por isso os anexos maiores são enviados "
+"como ligações."
 
 #. module: missivus_mail_graph
 #. odoo-python
@@ -146,7 +146,7 @@ msgid ""
 "with application permissions. No IMAP host, no user login: the app "
 "registration authenticates with its client secret."
 msgstr ""
-"Obtém o email não lido da Caixa de Entrada de uma caixa de correio "
+"Obtém o e-mail não lido da Caixa de Entrada de uma caixa de correio "
 "partilhada através do Microsoft Graph, com permissões de aplicação. Sem "
 "servidor IMAP e sem início de sessão de utilizador: o registo de aplicação "
 "autentica-se com o seu segredo do cliente."
@@ -158,7 +158,7 @@ msgid ""
 "Fetching email failed. An administrator can find the details in the Odoo "
 "server log (reference: %s)."
 msgstr ""
-"A obtenção do email falhou. Um administrador pode encontrar os detalhes no "
+"A obtenção do e-mail falhou. Um administrador pode encontrar os detalhes no "
 "registo do servidor Odoo (referência: %s)."
 
 #. module: missivus_mail_graph
@@ -205,7 +205,7 @@ msgid ""
 "sender authentication (compauth=fail, or dmarc=fail without a composite "
 "pass) goes to quarantine instead of being posted as that user."
 msgstr ""
-"O email cujo From é um utilizador interno do Odoo, mas que falhou a "
+"O e-mail cujo From é um utilizador interno do Odoo, mas que falhou a "
 "autenticação de e-mail da Microsoft (compauth=fail, ou dmarc=fail sem "
 "passar na autenticação composta), vai para a quarentena em vez de ser "
 "publicado em nome desse utilizador."
@@ -265,7 +265,7 @@ msgstr "Número de novas tentativas do Missivus"
 #. odoo-python
 #: code:addons/missivus_mail_graph/models/ir_mail_server.py:0
 msgid "Missivus test email"
-msgstr "Email de teste do Missivus"
+msgstr "E-mail de teste do Missivus"
 
 #. module: missivus_mail_graph
 #: model:ir.model.fields.selection,name:missivus_mail_graph.selection__fetchmail_server__server_type__missivus_graph
@@ -281,7 +281,7 @@ msgstr "Configuração do Missivus — Microsoft Graph"
 #. module: missivus_mail_graph
 #: model:ir.module.module,shortdesc:base.module_missivus_mail_graph
 msgid "Missivus — Microsoft Graph mail"
-msgstr "Missivus — email via Microsoft Graph"
+msgstr "Missivus — e-mail via Microsoft Graph"
 
 #. module: missivus_mail_graph
 #. odoo-python
@@ -341,14 +341,14 @@ msgid ""
 "Send and receive mail through Microsoft Graph with application permissions "
 "and shared mailboxes. No SMTP, no IMAP, no user login."
 msgstr ""
-"Envie e receba email através do Microsoft Graph, com permissões de "
+"Envie e receba e-mail através do Microsoft Graph, com permissões de "
 "aplicação e caixas de correio partilhadas. Sem SMTP, sem IMAP e sem início "
 "de sessão de utilizador."
 
 #. module: missivus_mail_graph
 #: model_terms:ir.ui.view,arch_db:missivus_mail_graph.ir_mail_server_view_form_missivus
 msgid "Send test email"
-msgstr "Enviar email de teste"
+msgstr "Enviar e-mail de teste"
 
 #. module: missivus_mail_graph
 #. odoo-python
@@ -379,7 +379,7 @@ msgstr "Caixa de correio partilhada"
 #. odoo-python
 #: code:addons/missivus_mail_graph/models/ir_mail_server.py:0
 msgid "Test email sent to %s. Check that it arrived."
-msgstr "Email de teste enviado para %s. Verifique se chegou."
+msgstr "E-mail de teste enviado para %s. Verifique se chegou."
 
 #. module: missivus_mail_graph
 #. odoo-python
@@ -400,7 +400,7 @@ msgid ""
 "The email could not be sent. An administrator can find the details in the "
 "Odoo server log (reference: %s)."
 msgstr ""
-"Não foi possível enviar o email. Um administrador pode encontrar os "
+"Não foi possível enviar o e-mail. Um administrador pode encontrar os "
 "detalhes no registo do servidor Odoo (referência: %s)."
 
 #. module: missivus_mail_graph
@@ -422,7 +422,7 @@ msgid ""
 "This test email was sent by Odoo through Microsoft Graph, from the shared "
 "mailbox %(sender)s."
 msgstr ""
-"Este email de teste foi enviado pelo Odoo através do Microsoft Graph, a "
+"Este e-mail de teste foi enviado pelo Odoo através do Microsoft Graph, a "
 "partir da caixa de correio partilhada %(sender)s."
 
 #. module: missivus_mail_graph
@@ -443,7 +443,7 @@ msgid ""
 "permissions are right is only proven by a real send: use Send test email."
 msgstr ""
 "Token obtido do Microsoft Entra. Só um envio real prova que a caixa de "
-"correio partilhada e as suas permissões estão corretas: use «Enviar email "
+"correio partilhada e as suas permissões estão corretas: use «Enviar e-mail "
 "de teste»."
 
 #. module: missivus_mail_graph
@@ -451,7 +451,7 @@ msgstr ""
 msgid "Transient Microsoft Graph failures re-queued so far for this mail."
 msgstr ""
 "Falhas temporárias do Microsoft Graph que, até agora, voltaram a pôr este "
-"email na fila."
+"e-mail na fila."
 
 #. module: missivus_mail_graph
 #: model:ir.model.fields,help:missivus_mail_graph.field_fetchmail_server__missivus_client_secret_input
@@ -468,7 +468,7 @@ msgstr ""
 #. odoo-python
 #: code:addons/missivus_mail_graph/models/ir_mail_server.py:0
 msgid "Your user has no email address to send the test to."
-msgstr "O seu utilizador não tem endereço de email para onde enviar o teste."
+msgstr "O seu utilizador não tem endereço de e-mail para onde enviar o teste."
 
 #. module: missivus_mail_graph
 #: model_terms:ir.ui.view,arch_db:missivus_mail_graph.fetchmail_server_view_form_missivus

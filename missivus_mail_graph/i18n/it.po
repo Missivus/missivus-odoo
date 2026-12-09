@@ -109,7 +109,7 @@ msgstr "Segreto client (salvato)"
 #: model:ir.model.fields,field_description:missivus_mail_graph.field_ir_mail_server__missivus_tenant_id
 #: model:ir.model.fields,field_description:missivus_mail_graph.field_missivus_graph_mixin__missivus_tenant_id
 msgid "Directory (tenant) ID"
-msgstr "ID della directory (tenant)"
+msgstr "ID directory (tenant)"
 
 #. module: missivus_mail_graph
 #: model:ir.model.fields,field_description:missivus_mail_graph.field_fetchmail_server__display_name
@@ -393,7 +393,7 @@ msgstr "L’ID applicazione (client) non è un GUID."
 #. odoo-python
 #: code:addons/missivus_mail_graph/models/missivus_graph_mixin.py:0
 msgid "The directory (tenant) ID is not a GUID or domain."
-msgstr "L’ID della directory (tenant) non è né un GUID né un dominio."
+msgstr "L’ID directory (tenant) non è né un GUID né un dominio."
 
 #. module: missivus_mail_graph
 #. odoo-python
