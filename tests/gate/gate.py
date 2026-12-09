@@ -14,10 +14,10 @@ The pass rules are the brief's, with exactly three exceptions:
     starting "Routing mail from", names the mailbox when mail is sent straight to it.
 Any other line naming the mailbox fails.
 
-GATE_LANG=fr_FR (or pt_PT, es_ES, it_IT) runs the same gate with that language installed and set on
-the administrator, the internal, the portal and the Access Rights user. Every failure an internal
-user or the administrator is shown must then carry the addon's translated generic text, and still
-exactly one reference that matches exactly one log line. The log stays English.
+GATE_LANG=fr_FR (or pt_PT, es_ES, it_IT, de_DE) runs the same gate with that language installed and
+set on the administrator, the internal, the portal and the Access Rights user. Every failure an
+internal user or the administrator is shown must then carry the addon's translated generic text,
+and still exactly one reference that matches exactly one log line. The log stays English.
 """
 
 import json
@@ -54,7 +54,7 @@ PRIVATE = {
 }
 # The word is translated with the generic text; the log line always says "reference".
 REFERENCE = re.compile(
-    r"(?:reference|referência|référence|referencia|riferimento)\s*:\s*([0-9a-f]{8})"
+    r"(?:reference|referência|référence|referencia|riferimento|Referenz)\s*:\s*([0-9a-f]{8})"
 )
 MISSIVUS_LINE = r"^.*Missivus: .*\(reference: {}[;)].*$"
 # Exception 2: Odoo's own success line, "Mail (mail.mail) with ID ... from <sender> ... sent".

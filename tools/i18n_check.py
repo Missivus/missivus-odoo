@@ -25,7 +25,7 @@ from odoo.tools.translate import code_translations
 
 MODULE = "missivus_mail_graph"
 I18N = f"/mnt/repo/{MODULE}/i18n"
-LANGS = {"pt": "pt_PT", "fr": "fr_FR", "es": "es_ES", "it": "it_IT"}
+LANGS = {"pt": "pt_PT", "fr": "fr_FR", "es": "es_ES", "it": "it_IT", "de": "de_DE"}
 PLACEHOLDER = re.compile(r"%(?:\([a-z_]+\))?[sd]")
 SERIES = int(os.environ["SERIES"])
 problems = []
