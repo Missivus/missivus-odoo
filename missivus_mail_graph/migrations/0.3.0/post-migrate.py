@@ -72,7 +72,10 @@ def migrate(cr, version):
         return
     counts = {
         "mail_notification": _scrub(
-            cr, "mail_notification", "failure_reason", REPLACEMENT,
+            cr,
+            "mail_notification",
+            "failure_reason",
+            REPLACEMENT,
             also=f"mail_mail_id IN ({GRAPH_MAIL})",
         ),
         "mail_mail": _scrub(
@@ -81,7 +84,10 @@ def migrate(cr, version):
     }
     if _has_column(cr, "fetchmail_server", "error_message"):
         counts["fetchmail_server"] = _scrub(
-            cr, "fetchmail_server", "error_message", FETCH_REPLACEMENT,
+            cr,
+            "fetchmail_server",
+            "error_message",
+            FETCH_REPLACEMENT,
             also="server_type = 'missivus_graph'",
         )
     _logger.info("Missivus 0.3.0: stored Microsoft error texts replaced: %s", counts)

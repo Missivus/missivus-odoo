@@ -1,17 +1,28 @@
 # SPDX-FileCopyrightText: 2026 Solvetus
 # SPDX-License-Identifier: LGPL-3.0-or-later
 # Runs in `odoo shell` after the upgrade to the new version.
-BODY, TENANT, SECRET = "UPGRADEBODYCANARY", "0f0e0d0c-0b0a-4909-8807-060504030201", "UPGRADE-SECRET-VALUE-1234567890"
+BODY, TENANT, SECRET = (
+    "UPGRADEBODYCANARY",
+    "0f0e0d0c-0b0a-4909-8807-060504030201",
+    "UPGRADE-SECRET-VALUE-1234567890",
+)
 problems = []
 cr = env.cr
-for table, column in (("mail_mail", "failure_reason"), ("mail_notification", "failure_reason"),
-                      ("fetchmail_server", "error_message")):
-    cr.execute(f'SELECT count(*) FROM "{table}" WHERE "{column}" LIKE %s OR "{column}" LIKE %s',
-               [f"%{BODY}%", f"%{TENANT}%"])
+for table, column in (
+    ("mail_mail", "failure_reason"),
+    ("mail_notification", "failure_reason"),
+    ("fetchmail_server", "error_message"),
+):
+    cr.execute(
+        f'SELECT count(*) FROM "{table}" WHERE "{column}" LIKE %s OR "{column}" LIKE %s',
+        [f"%{BODY}%", f"%{TENANT}%"],
+    )
     left = cr.fetchone()[0]
     if left:
         problems.append(f"{table}.{column}: {left} rows still hold Microsoft's text")
-cr.execute("SELECT count(*) FROM mail_mail WHERE failure_reason LIKE 'The email could not be sent.%'")
+cr.execute(
+    "SELECT count(*) FROM mail_mail WHERE failure_reason LIKE 'The email could not be sent.%'"
+)
 if cr.fetchone()[0] != 4:
     problems.append("expected 4 mails with the generic text")
 smtp_mail = env["mail.mail"].search([("subject", "=", "smtp")])
