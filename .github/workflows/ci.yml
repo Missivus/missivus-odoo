@@ -36,6 +36,8 @@ jobs:
           persist-credentials: false
       - name: Unit tests
         run: tools/docker-test.sh "${{ matrix.series }}"
+      - name: Translations (exporter, 0 untranslated or fuzzy, every .po loads and is served)
+        run: tools/i18n-check.sh "${{ matrix.series }}"
       - name: Leak gate (Graph mock on a network without internet)
         run: MISSIVUS_TREE=HEAD GATE_EVIDENCE="$RUNNER_TEMP/gate" tests/gate/run.sh "${{ matrix.series }}"
       - name: pip-audit (fails on any unreviewed advisory in the HTTP stack)
