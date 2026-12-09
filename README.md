@@ -18,9 +18,9 @@ Odoo Community's only Microsoft path is the built-in `microsoft_outlook` module,
 person, mail goes out as them, and it stops when they leave, rotate their password or hit an MFA
 re-consent. That is the wrong model for a server.
 
-Missivus does the opposite. An app registration gets the `Mail.Send` **application** permission,
-an Exchange application access policy locks it to **one shared mailbox** (no licence needed), and
-Odoo authenticates as the app with a client secret. Nothing to click, nothing that expires with a
+Missivus does the opposite. An app registration authenticates with a client secret, and Exchange
+Online's RBAC for Applications gives it `Mail.Send` on **one shared mailbox** only (no licence
+needed). Nothing to click, nothing that expires with a
 person. This is the fifth member of the Missivus family — after
 [Matomo](https://github.com/Solvetus/missivus-matomo),
 [WordPress](https://github.com/Missivus/missivus-wordpress),
@@ -45,20 +45,28 @@ person. This is the fifth member of the Missivus family — after
 - Pins the server's *FROM Filtering* to the shared mailbox, so Odoo's standard routing sends
   matching mail through it and rewrites the From address otherwise. No custom routing code.
 - Retries transient failures (429, 5xx, network errors, timeouts) on Odoo's own mail cron: the
-  `Retry-After` value when Graph sends one, otherwise 2, 4, 8, 16 and 32 minutes. Five retries,
-  then the mail shows *Delivery Failed* with the last Graph error. Permanent failures
-  (400, 403, 404) fail immediately with the Graph error code and message.
-- *Test Connection* proves the credentials by acquiring a token and shows Microsoft's own error
-  description when it cannot.
+  `Retry-After` value when Graph sends one (at most an hour), otherwise 2, 4, 8, 16 and 32
+  minutes. Five retries, then the mail shows *Delivery Failed*. Permanent failures (400, 403, 404)
+  fail at once.
+- **Shows people a generic message, never Microsoft's.** Whoever sees a failed email — the author
+  in the chatter, a portal user, an administrator in *Technical → Emails* — reads "The email could
+  not be sent. An administrator can find the details in the Odoo server log (reference:
+  1a2b3c4d)." The server log has exactly one line under that reference, with the HTTP status and
+  Microsoft's error codes. See [Errors and where the details are](#errors-and-where-the-details-are).
+- Three administrator tests on the server forms — **Test Connection**, **Send test email** and
+  **Test & Confirm** — show Microsoft's full answer, with secrets and tokens removed.
 - Adds **Missivus — Microsoft Graph** as a server type on Incoming Mail Servers: fetches unread
-  mail from a shared mailbox and hands it to Odoo's native mail gateway — aliases, catchall,
-  threading and bounces work as with IMAP, without IMAP. See [Inbound mail](#inbound-mail).
+  mail from a shared mailbox's **Inbox** and hands it to Odoo's native mail gateway — aliases,
+  catchall, threading and bounces work as with IMAP, without IMAP. Messages Odoo must not import
+  (too large, malformed, a forged colleague) go to a quarantine folder. See
+  [Inbound mail](#inbound-mail).
 
 ## What you need
 
-- Odoo 19 (Community or Enterprise), addon path access.
-- A Microsoft 365 tenant where you can create an app registration, grant admin consent and run
-  Exchange Online PowerShell.
+- Odoo 18, 19 or 20 (Community or Enterprise), addon path access. Use the package built for your
+  Odoo version, for example `missivus_mail_graph-19.0-0.3.0.zip` for Odoo 19.
+- A Microsoft 365 tenant where you can create an app registration and run Exchange Online
+  PowerShell as a member of the *Organization Management* role group.
 - A shared mailbox to send from (`noreply@example.com` throughout this guide).
 
 ## Microsoft side (Azure / Entra)
@@ -81,34 +89,20 @@ This is the identity Odoo will use. It is not a user and has no password anyone 
 6. On the Overview page copy the **Application (client) ID** and the **Directory (tenant) ID**.
    You will paste both into Odoo.
 
-### Part 2 — Grant the permissions to send and read mail
+### Part 2 — Do not add mail permissions in Entra
 
-1. Still inside your app registration, choose **API permissions** in the left-hand menu.
-2. Click **+ Add a permission**, then **Microsoft Graph**.
-3. Choose **Application permissions**. This is the important choice — *not* "Delegated
-   permissions". Application permissions belong to the app itself, which is why no human ever has
-   to sign in.
-4. In the search box type `Mail.Send`, tick **Mail.Send**; then type `Mail.ReadWrite`, tick
-   **Mail.ReadWrite**. Click **Add permissions**.
-5. Back on the API permissions page click **✓ Grant admin consent for <your organisation>**,
-   then **Yes**. Confirm the Status column now reads **Granted** with a green tick.
+Leave **API permissions** without `Mail.Send` or `Mail.ReadWrite`. A permission granted there
+covers *every* mailbox in the tenant. The permissions are given in Exchange instead (Part 5),
+limited to the shared mailbox. Microsoft adds the two together: an unscoped grant left in Entra
+cancels the limit you set in Exchange.
 
-> If the "Grant admin consent" button is greyed out, your account cannot consent. Ask a Global
-> Administrator to click it. Nothing else in this guide requires their involvement.
+Azure adds **User.Read** (delegated) to new registrations. Missivus does not use it and you can
+remove it.
 
-> **Why `Mail.ReadWrite` and not `Mail.Read`.** Inbound fetching marks messages as read (or
-> moves them) once Odoo has processed them — that is what stops the same message being imported
-> twice — and moves messages Odoo cannot process into a quarantine folder. Both are writes. A
-> read-only degraded mode is deliberately not offered: without the write, every run would
-> re-import the same mail. If you only send, `Mail.Send` alone is still enough.
->
-> **The access policy applies to reading too.** The application access policy from Part 5
-> restricts *every* Graph mailbox call the app makes, so the mailbox you fetch from must be a
-> member of the security group that policy points at — the same group as your sending mailbox,
-> or add the fetched mailbox to it. Group names are yours; nothing in this addon depends on them.
-
-You may also see **User.Read** listed as a delegated permission. Azure adds it automatically to
-new registrations. Missivus does not use it and you can safely remove it.
+> **Upgrading an older set-up?** Earlier versions of this guide granted `Mail.Send` in Entra and
+> limited it with an *Application Access Policy*. That still works, but Microsoft's RBAC for
+> Applications replaces those policies. To move: follow Part 5, then remove the Entra consent,
+> then the old policy. The app keeps working throughout.
 
 ### Part 3 — Create a client secret
 
@@ -128,60 +122,74 @@ new registrations. Missivus does not use it and you can safely remove it.
 3. Wait a few minutes: a brand-new mailbox can answer *"mailbox is either inactive, soft-deleted
    or hosted on-premise"* to Graph until provisioning finishes.
 
-### Part 5 — Lock the app to that one mailbox
+### Part 5 — Give the app the shared mailbox, and nothing else
 
-**Do not skip this.** Until you do, the `Mail.Send` permission you granted in Part 2 lets the app
-send as *anyone* in your tenant. An application access policy narrows it to the single shared
-mailbox, and it is what makes this whole model safe.
-
-**How it works, in one paragraph.** Exchange cannot point a policy at a single mailbox — it can
-only point one at a *group*. So you create a security group whose only member is the shared
-mailbox from Part 4, then tell Exchange "this app may only touch mailboxes in that group". The
-group gets an email address of its own (`noreply-apps@yourcompany.onmicrosoft.com` below), but
-nobody ever sends to it or from it; it exists purely so the policy has something to point at.
-Your shared mailbox stays exactly as you created it.
-
-Run these in PowerShell as an Exchange administrator:
+This is where the app gets its permissions: in Exchange Online, scoped to the shared mailbox.
+Run these in PowerShell; your account needs the *Organization Management* role group.
 
 ```powershell
 Install-Module -Name ExchangeOnlineManagement -Scope CurrentUser
 Connect-ExchangeOnline -UserPrincipalName admin@yourcompany.onmicrosoft.com
 ```
 
-```powershell
-New-DistributionGroup -Name "NoReply Apps" -Alias noreply-apps -Type Security -Members "noreply@example.com"
-```
+**1. Point Exchange at the app.** Take both IDs from **Entra → Enterprise applications** → your
+app → Overview: *Application ID* and *Object ID*. Not from *App registrations*: the Object ID
+shown there is a different value.
 
 ```powershell
-New-ApplicationAccessPolicy -AppId "PASTE-APPLICATION-CLIENT-ID" -PolicyScopeGroupId "noreply-apps@yourcompany.onmicrosoft.com" -AccessRight RestrictAccess -Description "Missivus (Odoo) may only send as noreply@example.com"
+New-ServicePrincipal -AppId "APPLICATION-ID" -ObjectId "ENTERPRISE-APP-OBJECT-ID" -DisplayName "Missivus Odoo"
 ```
+
+**2. Describe the mailbox.** A management scope that matches the shared mailbox only:
 
 ```powershell
-Test-ApplicationAccessPolicy -Identity "noreply@example.com" -AppId "PASTE-APPLICATION-CLIENT-ID"
-Test-ApplicationAccessPolicy -Identity "you@example.com" -AppId "PASTE-APPLICATION-CLIENT-ID"
+New-ManagementScope -Name "Missivus Odoo mailboxes" -RecipientRestrictionFilter "EmailAddresses -eq 'noreply@example.com'"
 ```
 
-The first test must show `AccessCheckResult : Granted`, the second `Denied`. **Do not go further
-until it says Denied.** Policies can take up to 30 minutes to become effective; if the second test
-still says Granted, wait and run it again. Finish with `Disconnect-ExchangeOnline`.
+To fetch mail from a second mailbox as well, list both:
+`"EmailAddresses -eq 'noreply@example.com' -or EmailAddresses -eq 'inbox@example.com'"`.
+
+**3. Grant the permissions on that scope.** `Mail.Send` to send. `Mail.ReadWrite` only if you
+fetch mail: Missivus marks messages read, moves them and creates the quarantine folder.
+
+```powershell
+New-ManagementRoleAssignment -App "APPLICATION-ID" -Role "Application Mail.Send" -CustomResourceScope "Missivus Odoo mailboxes"
+New-ManagementRoleAssignment -App "APPLICATION-ID" -Role "Application Mail.ReadWrite" -CustomResourceScope "Missivus Odoo mailboxes"
+```
+
+**4. Test.**
+
+```powershell
+Test-ServicePrincipalAuthorization -Identity "APPLICATION-ID" -Resource "noreply@example.com" | Format-Table
+Test-ServicePrincipalAuthorization -Identity "APPLICATION-ID" -Resource "you@example.com" | Format-Table
+```
+
+The first must show `InScope` **True** for each role, the second **False**. The test ignores
+anything granted in Entra, which is why Part 2 matters. Exchange applies new assignments after
+30 minutes to 2 hours (the test itself is immediate), so a send before then can still fail with
+`ErrorAccessDenied`. Finish with `Disconnect-ExchangeOnline`.
 
 ## Odoo side
 
-1. **Install.** Copy `missivus_mail_graph/` into a folder on your `addons_path`, restart Odoo,
-   activate developer mode, **Apps → Update Apps List**, search *Missivus*, **Activate**.
+1. **Install.** Unzip the package for your Odoo version into a folder on your `addons_path`,
+   restart Odoo, activate developer mode, **Apps → Update Apps List**, search *Missivus*,
+   **Activate**.
 2. **Create the server.** Settings → Technical → Email → **Outgoing Mail Servers** → New:
    - *Name*: `Microsoft Graph`
    - *Authenticate with*: **Missivus — Microsoft Graph**
    - *Directory (tenant) ID*, *Application (client) ID*: from Part 1
-   - *Client secret*: the Value from Part 3
+   - *Client secret*: the Value from Part 3. **Write-only**: once saved it is never shown again,
+     to anyone. Leave the field empty to keep it; type a new value to replace it.
    - *Shared mailbox*: `noreply@example.com`
    - *FROM Filtering* fills itself with the shared mailbox on save and stays locked to it.
-3. **Test Connection.** The button acquires a token with the saved credentials and reports
-   Microsoft's error description when it cannot — `AADSTS7000215` means the Secret *ID* was pasted
-   instead of the *Value*, `AADSTS900023` a wrong tenant ID, `AADSTS700016` a wrong client ID.
-   **It never sends mail.** Whether the shared mailbox exists and the access policy covers it is
-   only proven by a real send (step 5).
-4. **Make the shared mailbox Odoo's notification address.** Odoo only routes mail through this
+3. **Test Connection** acquires a token with the saved credentials. It proves the tenant, the
+   client ID and the secret, and never sends mail. `AADSTS7000215` means the Secret *ID* was
+   pasted instead of the *Value*, `AADSTS900023` a wrong tenant ID, `AADSTS700016` a wrong client
+   ID.
+4. **Send test email** sends one real email from the shared mailbox to *your own* user's email
+   address, straight through Graph. It proves the mailbox and the Exchange permissions. Like Test
+   Connection, it shows Microsoft's full answer when it fails.
+5. **Make the shared mailbox Odoo's notification address.** Odoo only routes mail through this
    server when the From address matches the shared mailbox; everything else is rewritten to the
    *default from* of your alias domain first. So set that to the mailbox:
    Settings → General Settings → Discuss → **Alias Domain** (or Technical → Email → **Alias
@@ -190,14 +198,29 @@ still says Granted, wait and run it again. Finish with `Disconnect-ExchangeOnlin
    as `"Sender Name via Company" <noreply@example.com>`, which Graph accepts because that is the
    mailbox the app is allowed to use. Mail whose From does not match would otherwise be rejected
    by Graph with `ErrorSendAsDenied`.
-5. **Send a real test.** Post a chatter message that notifies a follower with an email address,
-   or Settings → Users → your user → *Send an invitation email*. Then check Technical → Email →
-   **Emails**: the record should be *Sent*. If it is *Delivery Failed*, the *Failure Reason*
-   holds the Graph error code and message verbatim.
-6. **Optional — Detect Max Limit.** On the server form, **Detect Max Limit** sets *Convert
-   attachments to links for emails over* to 2.5 MB, so heavy attachments become download
-   links instead of hitting Graph's 4 MB request cap (Odoo measures the message before the
-   extra base64 pass Graph needs, hence the headroom).
+6. **Send a real notification.** Post a chatter message that notifies a follower, then check
+   Technical → Email → **Emails**: the record should be *Sent*.
+
+Graph accepts `sendMail` requests up to 4 MB, so for mail it sends Missivus always has Odoo turn
+attachments into download links above 2.5 MB (Odoo measures before the base64 pass Graph needs,
+hence the headroom). On Odoo 18 and 19, **Detect Max Limit** also writes that value into the
+server's own setting.
+
+## Errors and where the details are
+
+| Who | Sees |
+| --- | --- |
+| Anyone who sees a failed email: the author, a portal user, an administrator in Technical → Emails | "The email could not be sent. An administrator can find the details in the Odoo server log (reference: 1a2b3c4d)." |
+| The server log, logger `odoo.addons.missivus_mail_graph` | One line per failure: `Missivus: sending over Microsoft Graph failed (reference: 1a2b3c4d; HTTP 401; invalid_client; AADSTS7000215): token request` |
+| An administrator running Test Connection, Send test email or Test & Confirm | Microsoft's full answer, with the client secret, tokens and other credentials removed, and the reference |
+
+Search the log for the reference to find the line. It holds the HTTP status, the OAuth or Graph
+error code and the AADSTS code. It never holds Microsoft's own wording, the tenant or client ID,
+or a mailbox address, because Microsoft's answer can quote any of them. For the wording, run the
+administrator's test.
+
+Where Odoo shows its own message instead (for example "Unable to connect to SMTP Server" when
+inviting a user), the reference is only in the log.
 
 ## Inbound mail
 
@@ -206,81 +229,103 @@ Odoo's mail gateway turns incoming mail into records and chatter replies: `sales
 normally fetches that mail over IMAP. Missivus fetches it over Graph instead, with the same app
 registration as the outbound side, and hands each message to the very same Odoo code path.
 
-**What it does, per cron run (every 5 minutes by default):** resolve the folder → list up to
-*Messages per run* unread messages → for each: download the raw MIME, give it to Odoo's
-`message_process` exactly as the IMAP fetcher would, and — only if Odoo accepted it — mark it as
-read or move it. Messages that are still unread at the end of a run are picked up by the next one.
+**Inbox only.** Missivus lists unread messages in the shared mailbox's **Inbox** and nowhere
+else. It never reads Sent Items, Drafts or any other folder. The only other folders it touches
+are destinations: the quarantine folder and, with *Move to folder*, the folder you name.
+
+**Per cron run (every 5 minutes by default):** list up to *Messages per run* unread messages in
+the Inbox. For each: download the raw MIME, screen it (size, structure, sender), give it to
+Odoo's `message_process` exactly as the IMAP fetcher would, and — only once Odoo has committed the
+import — mark it as read or move it. Unread messages left at the end of a run wait for the next.
 
 ### Set-up
 
-1. Make sure the app has **Mail.ReadWrite** (application) with admin consent — Part 2 — and that
-   the mailbox you will fetch from is covered by the access policy — Part 5. Wait for
-   `Test-ApplicationAccessPolicy -Identity "inbox@example.com" -AppId "…"` to say **Granted**.
+1. Give the app `Mail.ReadWrite` on the mailbox (Part 5) and check it with
+   `Test-ServicePrincipalAuthorization -Identity "APPLICATION-ID" -Resource "inbox@example.com"`.
 2. Settings → Technical → Email → **Incoming Mail Servers** → New:
    - *Server Type*: **Missivus — Microsoft Graph**
-   - *Directory (tenant) ID*, *Application (client) ID*, *Client secret*: as for the outgoing server
-   - *Shared mailbox*: the mailbox to fetch from, e.g. `inbox@example.com` (a shared mailbox, no
-     licence)
-   - *Folder*: `inbox` (default). Well-known names (`inbox`, `archive`, `junkemail`) or the exact
-     display name of any folder.
+   - *Directory (tenant) ID*, *Application (client) ID*, *Client secret* (write-only): as for the
+     outgoing server
+   - *Shared mailbox*: the mailbox to fetch from, e.g. `inbox@example.com`
    - *After processing*: **Mark as read** (default) or **Move to folder** with a folder name
-     (created if missing).
-   - *Messages per run*: 50 by default.
-   - *Create a New Record*: optional, like any incoming server — the model to create when no alias
-     matches.
-3. **Test & Confirm.** Acquires a token with the saved credentials and confirms the server. It
-   never reads the mailbox: whether the policy covers this mailbox is proven by the first run.
-4. **Fetch Now** on the confirmed server, then check Technical → Email → *Messages* or the target
-   model's chatter. The *Advanced* tab shows the last error, if any.
+     (created at the top of the mailbox if missing; not the Inbox, Sent Items, Drafts or Outbox)
+   - *Messages per run*: 50 by default. *Largest message (MB)*: 40 by default
+   - *Quarantine spoofed colleagues*: on by default; see [Spoof check](#spoof-check)
+   - *Create a New Record*: optional, like any incoming server
+3. **Test & Confirm** acquires a token and opens the mailbox's Inbox, then confirms the server.
+   When it fails it shows Microsoft's answer, secrets removed.
+4. **Fetch Now**, then check the target model's chatter or Technical → Email → *Messages*.
 
-### Post-processing modes
+### After processing
 
-| Mode | After Odoo processed a message | Use when |
+| Mode | After Odoo imported a message | Use when |
 | --- | --- | --- |
-| Mark as read | The message stays in the folder, read | You want a searchable archive in the mailbox itself |
-| Move to folder | The message goes to the named folder (created on first use) | You want the inbox to hold only what Odoo has not seen |
+| Mark as read | The message stays in the Inbox, read | You want the mailbox to keep everything |
+| Move to folder | The message goes to the named folder | You want the Inbox to hold only what Odoo has not seen |
 
-Either way nothing is touched until Odoo has accepted the message, and Odoo ignores a message
-whose `Message-Id` it already imported — so a run that is interrupted between processing and
-post-processing cannot create duplicates.
+Nothing is touched until Odoo has committed the import. Missivus records each message it starts
+in a small table, in the same transaction as the import, so a run that dies between the import
+and "mark as read" never imports the same message twice, even one without a `Message-Id`.
 
 ### Quarantine
 
-A message Odoo cannot process — malformed MIME, an exception in a `message_new` override, a
-record that fails validation — is moved to the **Missivus Quarantine** folder in the same mailbox
-(created on first use), *whatever the post-processing mode*, and logged at ERROR level with its
-Graph message id and the exception class. The message body is never logged. The run continues
-with the remaining messages. If the quarantine move itself fails, the message is left where it is
-and retried on the next run.
+These messages are moved, unread, to the **Missivus Quarantine** folder in the same mailbox
+(created on first use), whatever the *After processing* mode:
 
-Transient Graph or network errors (429, 5xx, timeouts) abort the run cleanly: whatever was not
-processed stays unread for the next run, and the server's *Last Error* shows the cause. After five
-days of continuous failure Odoo sets the server back to *Not Confirmed*, exactly as it does for IMAP.
+- larger than *Largest message (MB)* (Exchange Online accepts 36 MB by default);
+- more than 500 MIME parts, or nested more than 50 levels deep;
+- an archive whose `mimetype` member would decompress to more than 1 KB (Odoo reads it whole);
+- unreadable MIME;
+- a spoofed colleague (below);
+- Odoo's import raised an error;
+- a message that was started three times and never finished, for example because it made the
+  worker run out of memory or time.
 
-### Batch cap
+Each quarantined message writes one WARNING line to the log,
+`Missivus: message quarantined (reference: 1a2b3c4d; reason: too large)`, with no address, no
+subject and no content, and adds one to the **Quarantined** count on the server form
+(administrators only). If the move itself fails, the message is skipped and retried on every
+24th run, so it never blocks the others.
 
-*Messages per run* bounds one cron run. A backlog of 10,000 messages drains at 50 per run, i.e.
-50 every five minutes with the default cron — raise the cap or the cron frequency for a one-off
-migration, then put them back.
+### Spoof check
+
+Odoo posts a message as whichever user its From address belongs to, and anyone can put your CEO's
+address in From. With *Quarantine spoofed colleagues* on (the default), a message whose From is an
+internal Odoo user goes to quarantine when an `Authentication-Results` header says the sender
+failed authentication: `compauth=fail`, or `dmarc=fail` without a composite `pass` or `softpass`.
+Any failing header counts, so a sender cannot hide Exchange Online's verdict by adding a header of
+its own that says "pass".
+
+Turn it off per incoming server if mail sent as your colleagues legitimately fails
+authentication (for example a scanner or an old system): untick *Quarantine spoofed colleagues*.
+Nothing is deleted either way: quarantined mail stays in the mailbox.
+
+### Failures and the batch cap
+
+Transient Graph or network errors (429, 5xx, timeouts) end the run cleanly: whatever was not
+processed stays unread for the next run. The server's *Last Error* (Odoo 19 and 20) shows the
+generic message and a reference; the details are in the log line. After five days of failure
+Odoo sets the server back to *Not Confirmed*, as it does for IMAP.
+
+*Messages per run* bounds one cron run. A backlog of 10,000 messages drains at 50 every five
+minutes with the defaults; raise the cap or the cron frequency for a one-off migration.
 
 ## When it does not work
+
+Run the administrator's test that matches the problem: it shows Microsoft's answer.
 
 | You see | Usually means |
 | --- | --- |
 | `AADSTS7000215` | Wrong client secret — the Secret *ID* was copied instead of the *Value* |
 | `AADSTS900023` / `AADSTS90002` | Wrong or mistyped Directory (tenant) ID |
 | `AADSTS700016` | Wrong Application (client) ID |
-| `ErrorAccessDenied` | The access policy does not cover this mailbox, or admin consent was never granted |
-| `ErrorSendAsDenied` | The From address is not the shared mailbox — see Troubleshooting 2 |
-| `ErrorAccessDenied` on an incoming server | The access policy does not cover the fetched mailbox — see Troubleshooting 3 |
-| `Mail folder 'X' not found` | Wrong folder name on the incoming server; use a well-known name or the exact display name |
-| `MailboxNotEnabledForRESTAPI` | The sender address is not a real Exchange Online mailbox |
+| `ErrorAccessDenied` | No Exchange role assignment covers this mailbox, or Exchange has not applied it yet (up to 2 hours) — Troubleshooting 3 |
+| `ErrorSendAsDenied` | The From address is not the shared mailbox — Troubleshooting 2 |
+| `MailboxNotEnabledForRESTAPI` | The address is not a real Exchange Online mailbox |
 | "mailbox is either inactive, soft-deleted…" | The mailbox has not finished provisioning — wait and retry |
-| `message too large for Graph sendMail; reduce attachments` | Over the 4 MB request cap — use **Detect Max Limit** or send fewer/lighter attachments |
-| Mail stays *Outgoing* with a future *Scheduled Send Date* | A transient failure (429/5xx/network) is being retried; the *Failure Reason* shows the last error |
-
-Secrets are never part of any error text, so these messages are safe to paste into an issue — but
-do read them over first.
+| `MessageTooLarge` | Over Graph's 4 MB `sendMail` limit; send fewer or lighter attachments |
+| `ProtectedFolder` on an incoming server | *Move to* names the Inbox, Sent Items, Drafts or Outbox |
+| Mail stays *Outgoing* with a future *Scheduled Send Date* | A transient failure is being retried |
 
 ## Troubleshooting
 
@@ -313,78 +358,96 @@ Graph refused to send because the message's From is not the mailbox the app may 
 | No alias domain / default From not the shared mailbox (Odoo 17+) | Troubleshooting 1 above |
 | *FROM Filtering* on the server was edited to a bare domain or another address | Set *Shared mailbox* again; FROM Filtering follows it on save |
 | A second outgoing server with a broader FROM Filtering catches the mail first | Give the Graph server the lowest *Priority* number, or narrow the other server's filter |
-| The shared mailbox is not in the access-policy group | Part 5; check with `Test-ApplicationAccessPolicy` (3 below) |
+| No Exchange role assignment covers the shared mailbox | Part 5; check with `Test-ServicePrincipalAuthorization` (3 below) |
 | A custom module sets `email_from` and a forced `mail_server_id` | Either use the shared mailbox as From, or let Odoo rewrite it by not forcing the server |
 
-### 3. Verifying the access policy
+### 3. Verifying the Exchange permissions
 
 Run in Exchange Online PowerShell (`Connect-ExchangeOnline` first):
 
 ```powershell
-Test-ApplicationAccessPolicy -Identity "noreply@example.com" -AppId "PASTE-APPLICATION-CLIENT-ID"
-Test-ApplicationAccessPolicy -Identity "inbox@example.com"   -AppId "PASTE-APPLICATION-CLIENT-ID"
-Test-ApplicationAccessPolicy -Identity "someone@example.com" -AppId "PASTE-APPLICATION-CLIENT-ID"
+Test-ServicePrincipalAuthorization -Identity "APPLICATION-ID" -Resource "noreply@example.com" | Format-Table
+Test-ServicePrincipalAuthorization -Identity "APPLICATION-ID" -Resource "inbox@example.com" | Format-Table
+Test-ServicePrincipalAuthorization -Identity "APPLICATION-ID" -Resource "someone@example.com" | Format-Table
 ```
 
-Expected: **Granted** for every mailbox the app sends as or fetches from, **Denied** for
-everyone else. `Granted` everywhere means no policy applies to this app yet (or it is still
-propagating — up to 30 minutes). `Denied` for a mailbox you fetch from shows as
-`ErrorAccessDenied` in the incoming server's *Last Error*; add that mailbox to the policy's
-group and re-test.
+Expected: `InScope` **True** for every mailbox the app sends as or fetches from, **False** for
+everyone else. If the app can still reach a mailbox that shows False, an unscoped permission is
+still granted in Entra (Part 2): remove it. If the test is right but Graph still answers
+`ErrorAccessDenied`, wait: Exchange applies new assignments after 30 minutes to 2 hours.
 
 ## Limitations
 
-- **Inbound reads unread mail only.** A message that is already read in the mailbox is never
-  imported. To re-import, mark it unread.
-- **One folder per incoming server record.** Add another record for another folder or another
-  mailbox. Each record shares the same app registration if you like.
-- **`Mail.ReadWrite` is required for inbound** (quarantine and mark-as-read are writes); a
-  `Mail.Read`-only mode is deliberately not offered.
-- **~4 MB per outgoing message** (Graph `sendMail` request cap, base64 included). Upload sessions
-  for larger attachments are future work; until then use *Detect Max Limit* so Odoo sends links.
-- **Odoo 19 only** (see below).
+- **Inbound reads unread mail in the Inbox only.** A message already read is never imported; to
+  re-import, mark it unread. Use an Exchange rule to move mail into the Inbox if it lands
+  elsewhere.
+- **`Mail.ReadWrite` is required for inbound** (quarantine and mark-as-read are writes).
+- **About 4 MB per outgoing message** (Graph's `sendMail` request limit, base64 included). Upload
+  sessions for larger attachments are future work.
 - **Client secret only.** Certificate credentials are future work.
-- One shared mailbox per outgoing server record. Add another record for another mailbox.
+- One shared mailbox per server record. Add another record for another mailbox.
+- Microsoft's global cloud only (`login.microsoftonline.com`, `graph.microsoft.com`).
 
-## Odoo 18 support (not implemented)
+## Upgrading from 0.2
 
-The delta is wiring, not logic. Odoo 18 names the hooks `connect()`, `build_email()`,
-`_prepare_email_message()` and `_smtp_login()`; Odoo 19 renamed them `_connect__`,
-`_build_email__`, `_prepare_email_message__` and `_smtp_login__`, which is what this addon
-overrides. `models.Constraint` does not exist in 18 (`_sql_constraints` instead), the form-view
-xpaths are the same, and the manifest version becomes `18.0.0.2.0`. `graph_client.py` and the
-`mail.mail` retry logic would be unchanged. Untested — contributions welcome.
+- Install the package for your Odoo version and upgrade the module (Apps → Missivus → Upgrade,
+  or `-u missivus_mail_graph`). Servers and secrets are kept.
+- The upgrade replaces the Microsoft error texts that 0.1 and 0.2 stored in failed emails, their
+  notifications and the incoming servers' *Last Error* with a generic line, and logs how many it
+  replaced.
+- The client secret is now write-only. Scripts that wrote `missivus_client_secret` over RPC must
+  write `missivus_client_secret_input` instead, and the secret can no longer be read back. A
+  duplicated server needs its secret typed again.
+- Incoming servers read the Inbox only; the *Folder* setting is gone. An incoming server that
+  fetched another folder is named in the upgrade log: move that mail into the Inbox with an
+  Exchange rule.
+- The spoof check is on for existing incoming servers too.
 
 ## Development
 
-Throwaway local environment (never point it at production):
+Everything runs in Docker with the images pinned by digest in `tools/images.env`; nothing is
+installed on the host. CI runs the same scripts on every push.
 
 ```sh
-docker compose -f docker-compose.dev.yml up -d
-docker compose -f docker-compose.dev.yml run --rm odoo odoo -d missivus_dev -i missivus_mail_graph --stop-after-init
+tools/docker-test.sh 19          # unit tests on Odoo 18, 19 or 20
+tests/gate/run.sh 19             # the leak gate (below)
+tests/upgrade/run.sh 19 v0.2.1   # upgrade a 0.2.1 database and check the migration
+tools/pip-audit.sh 19            # known vulnerabilities in the HTTP stack, against a reviewed list
+tools/lint.sh                    # ruff check and ruff format --check
+tools/build-release.sh 0.3.0     # the three packages, as the release builds them
 ```
 
-Then open <http://localhost:8069>, database `missivus_dev`, login `admin` / `admin`. The repo
-root is mounted as the extra addons path, so edits are live (`--dev=reload,xml`).
+**The leak gate** starts Odoo next to a mock of Microsoft's two hosts, on a Docker network without
+internet. The mock answers with errors that quote canary values (the secret, the IDs, the mailbox,
+a body text). The gate drives every surface as an administrator, an internal user, a portal user
+and a visitor, then searches every answer, the whole database, the filestore and the debug-level
+log for the canaries. It passes only if they appear nowhere except the configured secret's own
+columns and Odoo's own "successfully sent" log line. `MISSIVUS_TREE=<git ref>` runs it against
+another version.
 
-Tests run with Odoo's own runner on a fresh database; lint is ruff. CI runs both on every push.
-
-```sh
-docker compose -f docker-compose.dev.yml run --rm odoo sh /mnt/extra-addons/tools/run-tests.sh
-ruff check . && ruff format --check .
-```
-
-The Graph client (`missivus_mail_graph/graph_client.py`) has no Odoo dependency and is tested with
-`requests` fully mocked — no test ever talks to Microsoft.
+`docker-compose.dev.yml` is a throwaway local Odoo 19 with the repo mounted as an addons path.
+Never point it at production.
 
 ## Security
 
-- The client secret lives in the Outgoing Mail Server record, readable by the *Settings /
-  Administration* group only, and is never written to logs or error messages.
-- Bearer tokens live in process memory, are refreshed with a 120-second margin and are never
-  logged. The raw MIME body is never logged.
-- Error text is built from the HTTP status and Microsoft's error code and message only — never
-  from request bodies — and is what you see in *Failure Reason* and in *Test Connection*.
+- The client secret is stored in the server record, in plain text in the database like Odoo's
+  SMTP password. It is write-only in the interface and over RPC: no user, administrators
+  included, can read or export it. Missivus reads it internally to request a token.
+- Bearer tokens live in process memory only, keyed by tenant, client and a hash of the secret.
+  Neither the secret nor a token nor a message body is ever logged.
+- Every request goes to `login.microsoftonline.com` or `graph.microsoft.com` with certificate
+  verification on, and never follows a redirect.
+- What people see and what the log holds is described in
+  [Errors and where the details are](#errors-and-where-the-details-are). The administrator's
+  tests show Microsoft's answer with secrets removed, and check the *Settings* group themselves.
+- **Never run production Odoo at `--log-level=debug`.** At that level Odoo itself logs the
+  arguments of every RPC call (logger `odoo.service.model` on Odoo 19 and 20, `odoo.api` on 18),
+  including any password or client secret an administrator types into a form. No addon can
+  prevent it.
+- If Odoo reaches the internet through an **HTTPS proxy** (an `https://` `HTTPS_PROXY`): Ubuntu
+  has not patched urllib3's CVE-2026-97687 in the Python packages of the official Odoo images,
+  and it concerns exactly that set-up. See `tools/pip-audit-reviewed.json`. Without such a proxy
+  it does not apply.
 - Report vulnerabilities to **security@missivus.com** (see [SECURITY.md](SECURITY.md)).
 
 ## Licence

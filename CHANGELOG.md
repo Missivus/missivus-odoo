@@ -4,6 +4,86 @@ All notable changes to Missivus for Odoo. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [0.3.0] — 2026-12-09
+
+Security release, and Odoo 18 and 20 support. Upgrade from 0.2.1 and earlier.
+
+### Security
+
+- People never see Microsoft's error text any more. A failed email, in the chatter, the portal or
+  Technical → Emails, shows "The email could not be sent. An administrator can find the details in
+  the Odoo server log (reference: 1a2b3c4d)." 0.2.1 stored Microsoft's answer there, readable by
+  every internal user and by portal users on their own messages.
+- Network failures, throttling and Microsoft outages no longer escape as raw Python exceptions
+  whose text carried the tenant ID or the mailbox address (for example to an administrator
+  inviting a user). Every Graph failure becomes the same generic message.
+- The server log gets exactly one line per failure: reference, HTTP status, OAuth or Graph error
+  code, AADSTS code. Never Microsoft's answer, IDs, the mailbox or a traceback chained to them.
+- One redaction function, shared with Missivus for Matomo, WordPress and Ghost, removes the
+  secret, tokens and credentials from the detail shown in the administrator's tests.
+- Requests never follow redirects: a 3xx from Microsoft is a failure, so the secret or an email
+  can never be replayed to another host.
+- The token cache key includes a hash of the client secret: on a server with several databases,
+  a database with the right IDs and a wrong secret can no longer use a cached token.
+- The tenant ID must be a GUID or a domain and the client ID a GUID; Graph paging links must point
+  to `graph.microsoft.com`.
+- The administrator's tests check the *Settings* group in the method itself.
+- **The client secret is write-only.** No user, administrators included, can read or export it any
+  more, over the interface or over RPC. **RPC change:** scripts that wrote
+  `missivus_client_secret` must write `missivus_client_secret_input`; the stored field is no
+  longer readable or writable over RPC. A duplicated server needs its secret typed again.
+- The upgrade replaces the Microsoft error texts stored by 0.1 and 0.2 in failed emails, their
+  notifications and the incoming servers' last error with a generic line.
+
+### Added
+
+- Odoo 18 and Odoo 20 support, alongside 19. One code base; the Release carries one package per
+  Odoo version (`missivus_mail_graph-18.0-0.3.0.zip`, `-19.0-`, `-20.0-`).
+- **Send test email** on the outgoing server: one real email from the shared mailbox to the
+  administrator's own address, with Microsoft's full answer (secrets removed) if it fails.
+- **Test & Confirm** on the incoming server now also opens the mailbox's Inbox.
+- Inbound limits: largest message (40 MB by default), 500 MIME parts, 50 nesting levels, and
+  archives whose `mimetype` member would decompress to more than 1 KB. Over a limit means
+  quarantine.
+- **Spoof check**, on by default for new and existing incoming servers: mail whose From is an
+  internal Odoo user but which failed Exchange Online's sender authentication (`compauth=fail`,
+  or `dmarc=fail` without a composite pass) goes to quarantine instead of being posted as that
+  user. A per-server switch turns it off.
+- Every quarantined message writes one log line (reference and reason, no address) and adds one
+  to a *Quarantined* count on the server form, visible to administrators.
+- A message that kills the worker (memory or time limit) is quarantined after three attempts
+  instead of being retried forever; a message that cannot even be quarantined no longer blocks
+  the queue.
+- A run that dies between the import and "mark as read" never imports the message twice, even
+  without a `Message-Id`.
+
+### Changed
+
+- Incoming servers read the **Inbox only**; the *Folder* setting is removed. Sent Items, Drafts
+  and other folders are never read. The upgrade log names servers that fetched another folder.
+  The *Move to* folder may not be the Inbox, Sent Items, Drafts or Outbox.
+- Mail sent through Graph always turns attachments into links above 2.5 MB (Graph's `sendMail`
+  limit is 4 MB). Odoo 20 has no per-server size setting, and its 20 MB default would break it.
+- `Retry-After` is capped at one hour.
+- README: Exchange Online RBAC for Applications replaces the Application Access Policy steps,
+  which Microsoft has superseded; `Mail.ReadWrite` only for inbound; never run production at
+  debug log level.
+- Manifest version `0.3.0` in git; each package is stamped `<odoo>.0.0.3.0`.
+
+### Development
+
+- Leak gate (`tests/gate/`): Odoo, PostgreSQL and a TLS mock of Microsoft's hosts on a Docker
+  network without internet, every role and surface, canaries searched in answers, database,
+  filestore and debug log. It fails on 0.2.1 and on planted leaks.
+- Unit tests and upgrade test (`tests/upgrade/`) on Odoo 18, 19 and 20, all in Docker with images
+  pinned by digest (`tools/images.env`).
+- `tools/pip-audit.sh`: CI fails on any advisory in the HTTP stack that is not in the reviewed
+  list `tools/pip-audit-reviewed.json`.
+- CI matrix over Odoo 18, 19 and 20, also on `release/**` branches; `actions/checkout` pinned by
+  commit; ruff runs in Docker.
+- `tools/build-release.sh <version>` builds the three packages; `--export <series> <dir>` writes
+  one series' tree for a release-only branch.
+
 ## [0.2.1] — 2026-12-08
 
 ### Changed
@@ -66,6 +146,7 @@ First release. The fifth Missivus platform, after
 - `from_filter` pinned to the sender mailbox on save so Odoo's standard routing picks the server.
 - Docker Compose dev environment, ruff + Odoo test suite in GitHub Actions.
 
+[0.3.0]: https://github.com/Missivus/missivus-odoo/releases/tag/v0.3.0
 [0.2.1]: https://github.com/Missivus/missivus-odoo/releases/tag/v0.2.1
 [0.2.0]: https://github.com/Missivus/missivus-odoo/releases/tag/v0.2.0
 [0.1.0]: https://github.com/Missivus/missivus-odoo/releases/tag/v0.1.0
