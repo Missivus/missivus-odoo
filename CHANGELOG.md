@@ -4,6 +4,31 @@ All notable changes to Missivus for Odoo. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [0.3.2] — 2026-12-09
+
+German, and what the Odoo Apps store reads. No change in behaviour.
+
+### Added
+
+- German. Odoo's own terms and its formal register (Sie) are copied from Odoo core's German.
+  Microsoft's terms and the Entra and Exchange labels are worded as Microsoft's German
+  documentation quotes them ("Verzeichnis-ID (Mandant)", "Anwendungs-ID (Client)", "geheimer
+  Clientschlüssel", "freigegebenes Postfach"). The German translation has not been reviewed by a
+  native speaker: corrections are welcome at support@missivus.com.
+- The Odoo Apps store page, `static/description/index.html`, with an icon, a cover and two
+  screenshots of the server forms (example values only). Odoo also shows this page under Apps.
+  `tools/store-assets/run.sh` renders the images.
+- `tools/store-check.sh`, also in CI: the store's rules for the manifest, the icon, the cover and
+  the description page (no JavaScript, no external link other than `mailto:`, no remote resource).
+- `tools/store-branches.sh`: after a release, builds the store's release-only branches `18.0`,
+  `19.0` and `20.0` from the tag and pushes them forward, never forced.
+- The leak gate runs with the users in German too (`GATE_LANG=de_DE`).
+
+### Changed
+
+- The module's name is "Missivus — Graph mail" (the store allows 25 characters), its category
+  Productivity/Discuss, and the manifest names support@missivus.com for support.
+
 ## [0.3.1] — 2026-12-09
 
 Translations. No change in behaviour.
@@ -178,6 +203,7 @@ First release. The fifth Missivus platform, after
 - `from_filter` pinned to the sender mailbox on save so Odoo's standard routing picks the server.
 - Docker Compose dev environment, ruff + Odoo test suite in GitHub Actions.
 
+[0.3.2]: https://github.com/Missivus/missivus-odoo/releases/tag/v0.3.2
 [0.3.1]: https://github.com/Missivus/missivus-odoo/releases/tag/v0.3.1
 [0.3.0]: https://github.com/Missivus/missivus-odoo/releases/tag/v0.3.0
 [0.2.1]: https://github.com/Missivus/missivus-odoo/releases/tag/v0.2.1

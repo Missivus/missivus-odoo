@@ -63,8 +63,8 @@ person. This is the fifth member of the Missivus family — after
 
 ## What you need
 
-- Odoo 18, 19 or 20 (Community or Enterprise), addon path access. Use the package built for your
-  Odoo version, for example `missivus_mail_graph-19.0-0.3.0.zip` for Odoo 19.
+- Odoo 18, 19 or 20 Community (Enterprise not tested), addon path access. Use the package built
+  for your Odoo version, for example `missivus_mail_graph-19.0-0.3.2.zip` for Odoo 19.
 - A Microsoft 365 tenant where you can create an app registration and run Exchange Online
   PowerShell as a member of the *Organization Management* role group.
 - A shared mailbox to send from (`noreply@example.com` throughout this guide).
@@ -228,10 +228,13 @@ inviting a user), the reference is only in the log.
 
 ## Languages
 
-English, Portuguese (Portugal), French, Spanish and Italian. People see the generic message,
-field labels and buttons in their own Odoo language; the reference code stays the same in every
-language. The server log and the administrator's test detail (Microsoft's own answer) stay in
+English, Portuguese (Portugal), French, Spanish, Italian and German. People see the generic
+message, field labels and buttons in their own Odoo language; the reference code stays the same in
+every language. The server log and the administrator's test detail (Microsoft's own answer) stay in
 English, so a log search for the reference always works.
+
+The German translation has not been reviewed by a native speaker. Corrections are welcome at
+**support@missivus.com**.
 
 ## Inbound mail
 
@@ -426,7 +429,8 @@ tests/upgrade/run.sh 19 v0.2.1   # upgrade a 0.2.1 database and check the migrat
 tools/pip-audit.sh 19            # known vulnerabilities in the HTTP stack, against a reviewed list
 tools/i18n-check.sh 19           # translations: exported .pot, 0 untranslated, every .po loads
 tools/lint.sh                    # ruff check and ruff format --check
-tools/build-release.sh 0.3.1     # the three packages, as the release builds them
+tools/store-check.sh             # the Odoo Apps store's rules: manifest, icon, cover, index.html
+tools/build-release.sh 0.3.2     # the three packages, as the release builds them
 ```
 
 **The leak gate** starts Odoo next to a mock of Microsoft's two hosts, on a Docker network without
@@ -437,7 +441,13 @@ log for the canaries. It passes only if they appear nowhere except the configure
 columns, Odoo's own "successfully sent" log line, and Odoo's own "Routing mail from" line
 (`odoo.addons.mail.models.mail_thread`, INFO) for mail sent straight to the mailbox; see
 [SECURITY.md](SECURITY.md). `MISSIVUS_TREE=<git ref>` runs it against another version;
-`GATE_LANG=fr_FR` runs it with the users in French (or `pt_PT`, `es_ES`, `it_IT`).
+`GATE_LANG=fr_FR` runs it with the users in French (or `pt_PT`, `es_ES`, `it_IT`, `de_DE`).
+
+**The Odoo Apps store** reads the branches `18.0`, `19.0` and `20.0`. They are release-only: after
+the GitHub Release of a tag, `tools/store-branches.sh v<version>` builds each from the tag (the
+same tree as that series' package) and pushes them forward, never forced. Never edit them by hand.
+The store page is `missivus_mail_graph/static/description/index.html`; `tools/store-assets/run.sh`
+renders its icon, cover and screenshots (example values only).
 
 `docker-compose.dev.yml` is a throwaway local Odoo 19 with the repo mounted as an addons path.
 Never point it at production.
