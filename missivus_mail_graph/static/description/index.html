@@ -1,7 +1,7 @@
 <section class="oe_container">
   <div class="oe_row oe_spaced">
     <div class="oe_span12">
-      <h2 class="oe_slogan" style="color:#2b3ea7;">Missivus — Graph mail</h2>
+      <h2 class="oe_slogan" style="color:#2b3ea7;">Missivus &mdash; Graph mail</h2>
       <h3 class="oe_slogan">Send and receive Odoo mail through Microsoft Graph, with application permissions and a shared mailbox. No SMTP, no IMAP, no user login.</h3>
       <p style="margin-top:16px;">Missivus signs in to Microsoft 365 as an application, with an app registration and its client secret, and sends and fetches mail as one shared mailbox. Nobody connects a personal account, and nothing stops working when a person leaves. Exchange Online limits the application to that mailbox.</p>
       <p>Odoo 18.0, 19.0 and 20.0, Community (Enterprise not tested). No Python dependencies beyond Odoo's own.</p>
@@ -15,7 +15,7 @@
       <h2 style="color:#2b3ea7;">What it does</h2>
       <h3>Outgoing mail</h3>
       <ul>
-        <li>Adds <b>Missivus — Microsoft Graph</b> as an authentication type on Outgoing Mail Servers.</li>
+        <li>Adds <b>Missivus &mdash; Microsoft Graph</b> as an authentication type on Outgoing Mail Servers.</li>
         <li>Sends the exact message Odoo builds (attachments, inline images, headers, Message-Id, References) as raw MIME to Graph's <code>sendMail</code>, so threading keeps working.</li>
         <li>Pins the server's FROM Filtering to the shared mailbox, so Odoo's own routing decides which mail goes through it.</li>
         <li>Retries throttling, server errors and network failures on Odoo's mail cron: Microsoft's Retry-After, otherwise after 2, 4, 8, 16 and 32 minutes. After five retries the mail shows Delivery Failed.</li>
@@ -23,7 +23,7 @@
       </ul>
       <h3>Incoming mail</h3>
       <ul>
-        <li>Adds <b>Missivus — Microsoft Graph</b> as a server type on Incoming Mail Servers.</li>
+        <li>Adds <b>Missivus &mdash; Microsoft Graph</b> as a server type on Incoming Mail Servers.</li>
         <li>Reads unread mail from the shared mailbox's Inbox, and only the Inbox, and hands it to Odoo's own mail gateway: aliases, catchall, threading and bounces work as with IMAP.</li>
         <li>After import it marks each message read or moves it to a folder you name.</li>
         <li>Messages Odoo must not import (too large, malformed, or a forged internal sender) go to a <i>Missivus Quarantine</i> folder in the same mailbox. Nothing is deleted.</li>
@@ -37,9 +37,9 @@
     <div class="oe_span12">
       <h2 style="color:#2b3ea7;">Screenshots</h2>
       <p>The outgoing server, with example values:</p>
-      <img class="img img-fluid" src="outgoing_screenshot.png" alt="Outgoing Mail Server form with Missivus — Microsoft Graph selected" style="border:1px solid #dddddd;">
+      <img class="img img-fluid" src="outgoing_screenshot.png" alt="Outgoing Mail Server form with Missivus &mdash; Microsoft Graph selected" style="border:1px solid #dddddd;">
       <p style="margin-top:24px;">The incoming server, with example values:</p>
-      <img class="img img-fluid" src="incoming_screenshot.png" alt="Incoming Mail Server form with Missivus — Microsoft Graph selected" style="border:1px solid #dddddd;">
+      <img class="img img-fluid" src="incoming_screenshot.png" alt="Incoming Mail Server form with Missivus &mdash; Microsoft Graph selected" style="border:1px solid #dddddd;">
     </div>
   </div>
 </section>
@@ -65,7 +65,7 @@ New-ManagementScope -Name "Missivus Odoo mailboxes" -RecipientRestrictionFilter 
 New-ManagementRoleAssignment -App "APPLICATION-ID" -Role "Application Mail.Send" -CustomResourceScope "Missivus Odoo mailboxes"
 Test-ServicePrincipalAuthorization -Identity "APPLICATION-ID" -Resource "noreply@example.com" | Format-Table</pre>
           The test must show InScope True for the shared mailbox and False for any other mailbox. Exchange can take from 30 minutes to 2 hours to apply a new assignment.</li>
-        <li><b>Odoo.</b> Settings → Technical → Email → Outgoing Mail Servers → New: <i>Authenticate with</i> Missivus — Microsoft Graph, the two IDs, the client secret and the shared mailbox. Run Test Connection, then Send test email. Then set the alias domain's Default From Alias to the shared mailbox, so that Odoo sends its notifications as that address.</li>
+        <li><b>Odoo.</b> Settings &rarr; Technical &rarr; Email &rarr; Outgoing Mail Servers &rarr; New: <i>Authenticate with</i> Missivus &mdash; Microsoft Graph, the two IDs, the client secret and the shared mailbox. Run Test Connection, then Send test email. Then set the alias domain's Default From Alias to the shared mailbox, so that Odoo sends its notifications as that address.</li>
       </ol>
       <p>The full guide, including incoming mail and troubleshooting, is in the README of the source repository.</p>
     </div>
