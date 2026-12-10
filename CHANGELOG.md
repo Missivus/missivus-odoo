@@ -4,6 +4,23 @@ All notable changes to Missivus for Odoo. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [0.3.3] — 2026-12-10
+
+The Odoo Apps store page only. No change in behaviour.
+
+### Fixed
+
+- The store page showed "Missivus â€” Graph mail" and "Settings â†’ Technical" wherever
+  `static/description/index.html` had a dash or an arrow: the store reads the page as
+  Windows-1252, not UTF-8. The page is now pure ASCII, with `&mdash;` and `&rarr;`; its text and
+  layout are unchanged. The PowerShell commands on it were already plain ASCII and still copy as
+  they are.
+
+### Added
+
+- `tools/store-check.sh` fails on any byte above 0x7F in `index.html` and names its line and
+  character.
+
 ## [0.3.2] — 2026-12-09
 
 German, and what the Odoo Apps store reads. No change in behaviour.
