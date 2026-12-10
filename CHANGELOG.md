@@ -6,7 +6,13 @@ All notable changes to Missivus for Odoo. The format follows
 
 ## [0.3.3] — 2026-12-10
 
-The Odoo Apps store page only. No change in behaviour.
+The Odoo Apps store page, and the German "client secret". No change in behaviour.
+
+### Changed
+
+- German "client secret" now matches the Entra admin center label, "Clientgeheimnis"
+  (Zertifikate und Geheimnisse > Clientgeheimnisse > Neues Clientgeheimnis), in the field labels
+  and the "saved" texts; 0.3.2 said "Geheimer Clientschlüssel".
 
 ### Fixed
 
@@ -29,9 +35,10 @@ German, and what the Odoo Apps store reads. No change in behaviour.
 
 - German. Odoo's own terms and its formal register (Sie) are copied from Odoo core's German.
   Microsoft's terms and the Entra and Exchange labels are worded as Microsoft's German
-  documentation quotes them ("Verzeichnis-ID (Mandant)", "Anwendungs-ID (Client)", "geheimer
-  Clientschlüssel", "freigegebenes Postfach"). The German translation has not been reviewed by a
-  native speaker: corrections are welcome at support@missivus.com.
+  documentation quotes them ("Verzeichnis-ID (Mandant)", "Anwendungs-ID (Client)", "freigegebenes
+  Postfach"). "Client secret" shipped as "Geheimer Clientschlüssel", taken from a machine-translated
+  page; 0.3.3 uses the Entra admin center's label, "Clientgeheimnis". The German translation has
+  not been reviewed by a native speaker: corrections are welcome at support@missivus.com.
 - The Odoo Apps store page, `static/description/index.html`, with an icon, a cover and two
   screenshots of the server forms (example values only). Odoo also shows this page under Apps.
   `tools/store-assets/run.sh` renders the images.
