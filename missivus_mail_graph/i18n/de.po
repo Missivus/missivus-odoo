@@ -92,14 +92,14 @@ msgstr "Authentifizieren mit"
 #: model:ir.model.fields,field_description:missivus_mail_graph.field_ir_mail_server__missivus_client_secret_input
 #: model:ir.model.fields,field_description:missivus_mail_graph.field_missivus_graph_mixin__missivus_client_secret_input
 msgid "Client secret"
-msgstr "Geheimer Clientschlüssel"
+msgstr "Clientgeheimnis"
 
 #. module: missivus_mail_graph
 #: model:ir.model.fields,field_description:missivus_mail_graph.field_fetchmail_server__missivus_client_secret
 #: model:ir.model.fields,field_description:missivus_mail_graph.field_ir_mail_server__missivus_client_secret
 #: model:ir.model.fields,field_description:missivus_mail_graph.field_missivus_graph_mixin__missivus_client_secret
 msgid "Client secret (stored)"
-msgstr "Geheimer Clientschlüssel (gespeichert)"
+msgstr "Clientgeheimnis (gespeichert)"
 
 #. module: missivus_mail_graph
 #: model:ir.model.fields,field_description:missivus_mail_graph.field_fetchmail_server__missivus_tenant_id
@@ -328,15 +328,14 @@ msgstr "Unter Quarantäne"
 #: model_terms:ir.ui.view,arch_db:missivus_mail_graph.ir_mail_server_view_form_missivus
 msgid "Saved: type a new secret to replace it"
 msgstr ""
-"Gespeichert: Geben Sie einen neuen geheimen Clientschlüssel ein, um ihn zu "
-"ersetzen"
+"Gespeichert: Geben Sie ein neues Clientgeheimnis ein, um es zu ersetzen"
 
 #. module: missivus_mail_graph
 #: model:ir.model.fields,field_description:missivus_mail_graph.field_fetchmail_server__missivus_client_secret_set
 #: model:ir.model.fields,field_description:missivus_mail_graph.field_ir_mail_server__missivus_client_secret_set
 #: model:ir.model.fields,field_description:missivus_mail_graph.field_missivus_graph_mixin__missivus_client_secret_set
 msgid "Secret saved"
-msgstr "Geheimer Clientschlüssel gespeichert"
+msgstr "Clientgeheimnis gespeichert"
 
 #. module: missivus_mail_graph
 #: model:ir.module.module,summary:base.module_missivus_mail_graph
