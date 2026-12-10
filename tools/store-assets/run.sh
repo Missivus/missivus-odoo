@@ -6,7 +6,8 @@
 # cover from HTML, and the two screenshots from a real Odoo 19 in Docker (the working tree's addon,
 # example values only: no real tenant, application, mailbox or secret is ever involved).
 #
-#     tools/store-assets/run.sh
+#     tools/store-assets/run.sh          icon, cover and screenshots
+#     tools/store-assets/run.sh art      icon and cover only
 #
 # Needs Fraunces 600 and 400 from missivus-COM-www, or MISSIVUS_FONTS pointing at a folder holding
 # fraunces-latin-600-normal.woff2 and fraunces-latin-400-normal.woff2. The font is used to render;
@@ -40,6 +41,7 @@ pw() {
 assets=(-v "$work/node:/node:ro" -v "$repo_root/tools/store-assets:/assets:ro" -v "$fonts:/fonts:ro" -v "$out:/out")
 
 pw --network none "${assets[@]}" "$PLAYWRIGHT" node /assets/capture.mjs art
+if [ "${1:-}" = art ]; then ls -l "$out"; exit 0; fi
 
 mkdir -p "$work/addons"
 cp -R "$repo_root/missivus_mail_graph" "$work/addons/"

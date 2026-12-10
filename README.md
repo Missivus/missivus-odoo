@@ -480,6 +480,10 @@ Never point it at production.
 
 LGPL-3.0-or-later, the Odoo addon convention. Copyright Solvetus.
 
+The Missivus mark and the images in `missivus_mail_graph/static/description/` are not covered by
+the LGPL-3.0. They are used under their own licence and may not be reused outside this module. See
+[missivus_mail_graph/NOTICE](missivus_mail_graph/NOTICE).
+
 ## Support
 
 Questions and enquiries: **info@missivus.com**. Bugs: GitHub issues. "It doesn't work":

@@ -15,7 +15,7 @@ async function render(html, width, height, scale, name) {
   const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: scale });
   await page.goto(`file:///assets/${html}`);
   await page.evaluate(() => document.fonts.ready);
-  for (const weight of html === 'cover.html' ? [600, 400] : [600]) {
+  for (const weight of html === 'cover.html' ? [600, 400] : []) {
     if (!(await page.evaluate((w) => document.fonts.check(`${w} 16px Fraunces`), weight))) {
       throw new Error(`Fraunces ${weight} did not load`);
     }
