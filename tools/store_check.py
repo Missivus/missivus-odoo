@@ -8,7 +8,8 @@ Rules from https://apps.odoo.com/apps/upload and https://www.odoo.com/apps/vendo
 2026-12-09): an error in a manifest unpublishes every module of the repository; the name should
 have at most 25 characters; static/description/icon.png and the cover in "images" must really be
 images (png, gif or jpeg); index.html gets no JavaScript, no external link other than mailto:, no
-remote resource, and only colour, font, margin, padding and border styles.
+remote resource, and only colour, font, margin, padding and border styles. The live store shows
+index.html's UTF-8 as Windows-1252 (0.3.2: "Missivus â€” Graph mail"), so it must be pure ASCII.
 Prints "STORE CHECK PASSED" or every problem and "STORE CHECK FAILED", and exits 0 or 1.
 """
 
@@ -17,6 +18,7 @@ import os
 import re
 import struct
 import sys
+import unicodedata
 from html.parser import HTMLParser
 
 MODULE = "missivus_mail_graph"
@@ -103,8 +105,20 @@ class Check(HTMLParser):
                         problems.append(f"index.html: style {rule!r} is not allowed")
 
 
-with open(os.path.join(desc, "index.html"), encoding="utf-8") as handle:
-    Check().feed(handle.read())
+with open(os.path.join(desc, "index.html"), "rb") as handle:
+    page = handle.read()
+# The store reads index.html as Windows-1252, not UTF-8 ("—" shows as "â€”"), and the store's own
+# rules forbid <meta>: the page must be ASCII, every other character an HTML entity (&mdash;).
+for number, line in enumerate(page.split(b"\n"), 1):
+    for char in line.decode("utf-8", "surrogateescape"):
+        if 0xDC80 <= ord(char) <= 0xDCFF:  # a byte that is not UTF-8
+            shown = f"byte 0x{ord(char) - 0xDC00:02X} (not UTF-8)"
+        elif ord(char) > 0x7F:
+            shown = f"U+{ord(char):04X} {char} ({unicodedata.name(char, 'unnamed')})"
+        else:
+            continue
+        problems.append(f"index.html line {number}: {shown}, not ASCII: use an HTML entity")
+Check().feed(page.decode("utf-8", "replace"))
 
 print(f"{MODULE}: {manifest.get('name')!r} {manifest.get('version')}, {len(images)} cover image(s)")
 for problem in problems:

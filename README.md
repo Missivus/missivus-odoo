@@ -447,7 +447,9 @@ columns, Odoo's own "successfully sent" log line, and Odoo's own "Routing mail f
 the GitHub Release of a tag, `tools/store-branches.sh v<version>` builds each from the tag (the
 same tree as that series' package) and pushes them forward, never forced. Never edit them by hand.
 The store page is `missivus_mail_graph/static/description/index.html`; `tools/store-assets/run.sh`
-renders its icon, cover and screenshots (example values only).
+renders its icon, cover and screenshots (example values only). The page must be pure ASCII, with
+HTML entities for anything else (`&mdash;`, `&rarr;`): the store reads it as Windows-1252, so
+UTF-8 shows garbled there, and `tools/store-check.sh` fails on any byte above 0x7F.
 
 `docker-compose.dev.yml` is a throwaway local Odoo 19 with the repo mounted as an addons path.
 Never point it at production.
