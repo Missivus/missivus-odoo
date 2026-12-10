@@ -4,6 +4,24 @@ All notable changes to Missivus for Odoo. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [0.3.4] — 2026-12-10
+
+The Odoo Apps store images and a licence notice. No change in behaviour.
+
+### Changed
+
+- The store icon and cover show the Missivus mark (the M with a dot) instead of a typographic
+  "M": the icon is the mark in cream on ultramarine; the cover is the mark and the "missivus"
+  wordmark on ultramarine, with a thin rule and "Odoo mail through Microsoft Graph", all in cream.
+
+### Added
+
+- `missivus_mail_graph/NOTICE`, also in the packages and the store branches: the Missivus mark and
+  the images in `static/description/` are not covered by the LGPL-3.0, are used under their own
+  licence and may not be reused outside this module. The same sentence is in the README under
+  Licence. The code's licence (LGPL-3.0-or-later, `LICENSE`) is unchanged.
+- `tools/store-assets/run.sh art` renders only the icon and the cover.
+
 ## [0.3.3] — 2026-12-10
 
 The Odoo Apps store page, and the German "client secret". No change in behaviour.

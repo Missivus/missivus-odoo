@@ -64,7 +64,7 @@ person. This is the fifth member of the Missivus family — after
 ## What you need
 
 - Odoo 18, 19 or 20 Community (Enterprise not tested), addon path access. Use the package built
-  for your Odoo version, for example `missivus_mail_graph-19.0-0.3.3.zip` for Odoo 19.
+  for your Odoo version, for example `missivus_mail_graph-19.0-0.3.4.zip` for Odoo 19.
 - A Microsoft 365 tenant where you can create an app registration and run Exchange Online
   PowerShell as a member of the *Organization Management* role group.
 - A shared mailbox to send from (`noreply@example.com` throughout this guide).
@@ -430,7 +430,7 @@ tools/pip-audit.sh 19            # known vulnerabilities in the HTTP stack, agai
 tools/i18n-check.sh 19           # translations: exported .pot, 0 untranslated, every .po loads
 tools/lint.sh                    # ruff check and ruff format --check
 tools/store-check.sh             # the Odoo Apps store's rules: manifest, icon, cover, index.html
-tools/build-release.sh 0.3.3     # the three packages, as the release builds them
+tools/build-release.sh 0.3.4     # the three packages, as the release builds them
 ```
 
 **The leak gate** starts Odoo next to a mock of Microsoft's two hosts, on a Docker network without
